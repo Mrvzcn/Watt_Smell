@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0",
+  "analysis_id": "a_20261214_2312",
+  "project": "FitTracker",
+  "created_at": "2026-12-14T23:12:00+03:00",
+  "engine_version": "0.1.0",
+  "files_scanned": 84,
+  "duration_ms": 1800,
+  "findings": [
+    {
+      "id": "f1",
+      "smell": "wakelock",
+      "rule_id": "WakeLockNotReleased",
+      "severity": "high",
+      "status": "confirmed",
+      "file": "app/src/main/java/com/ornek/fittracker/SyncService.kt",
+      "language": "kotlin",
+      "line": 42,
+      "end_line": 43,
+      "message": "wakeLock.acquire() çağrılıyor ama hiçbir yolda release() çağrılmıyor. Telefon ekran kapalıyken uyuyamaz.",
+      "before": "        wakeLock.acquire()\n        syncData()",
+      "after": "        wakeLock.acquire(10 * 60 * 1000L)\n        try {\n            syncData()\n        } finally {\n            if (wakeLock.isHeld) wakeLock.release()\n        }",
+      "fix": { "start_line": 42, "end_line": 43 }
+    },
+    {
+      "id": "f2",
+      "smell": "wakelock",
+      "rule_id": "WakeLockNotReleasedOnError",
+      "severity": "medium",
+      "status": "confirmed",
+      "file": "app/src/main/java/com/ornek/fittracker/DownloadWorker.java",
+      "language": "java",
+      "line": 88,
+      "end_line": 90,
+      "message": "release() yalnızca başarılı yolda çağrılıyor. download() hata verirse kilit açık kalır.",
+      "before": "        lock.acquire();\n        download(url);\n        lock.release();",
+      "after": "        lock.acquire(10 * 60 * 1000L);\n        try {\n            download(url);\n        } finally {\n            if (lock.isHeld()) lock.release();\n        }",
+      "fix": { "start_line": 88, "end_line": 90 }
+    },
+    {
+      "id": "f3",
+      "smell": "location",
+      "rule_id": "LocationUpdatesNotRemoved",
+      "severity": "high",
+      "status": "confirmed",
+      "file": "app/src/main/java/com/ornek/fittracker/TrackingService.kt",
+      "language": "kotlin",
+      "line": 57,
+      "end_line": 60,
+      "message": "requestLocationUpdates() çağrılıyor ama removeLocationUpdates() hiçbir yerde çağrılmıyor. Servis kapansa da GPS çalışmaya devam eder.",
+      "before": "    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {\n        client.requestLocationUpdates(request, callback, Looper.getMainLooper())\n        return START_STICKY\n    }",
+      "after": "    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {\n        client.requestLocationUpdates(request, callback, Looper.getMainLooper())\n        return START_STICKY\n    }\n\n    override fun onDestroy() {\n        client.removeLocationUpdates(callback)\n        super.onDestroy()\n    }",
+      "fix": { "start_line": 57, "end_line": 60 }
+    },
+    {
+      "id": "f4",
+      "smell": "location",
+      "rule_id": "LocationUpdatesNotRemoved",
+      "severity": "medium",
+      "status": "suspicious",
+      "file": "app/src/main/java/com/ornek/fittracker/NavigationService.kt",
+      "language": "kotlin",
+      "line": 31,
+      "end_line": 31,
+      "message": "Konum güncellemeleri durdurulmuyor. Bu bir navigasyon servisiyse bilinçli olabilir; değilse kapatılmalı.",
+      "before": "        client.requestLocationUpdates(request, callback, Looper.getMainLooper())",
+      "after": null,
+      "fix": null
+    },
+    {
+      "id": "f5",
+      "smell": "sensor",
+      "rule_id": "SensorListenerNotUnregistered",
+      "severity": "high",
+      "status": "confirmed",
+      "file": "app/src/main/java/com/ornek/fittracker/StepCounterActivity.kt",
+      "language": "kotlin",
+      "line": 26,
+      "end_line": 29,
+      "message": "registerListener() çağrılıyor ama unregisterListener() hiçbir yerde çağrılmıyor. Ekran arka plana geçse de sensör okunmaya devam eder.",
+      "before": "    override fun onResume() {\n        super.onResume()\n        sensorManager.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_NORMAL)\n    }",
+      "after": "    override fun onResume() {\n        super.onResume()\n        sensorManager.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_NORMAL)\n    }\n\n    override fun onPause() {\n        sensorManager.unregisterListener(this)\n        super.onPause()\n    }",
+      "fix": { "start_line": 26, "end_line": 29 }
+    },
+    {
+      "id": "f6",
+      "smell": "sensor",
+      "rule_id": "SensorListenerNotUnregistered",
+      "severity": "low",
+      "status": "confirmed",
+      "file": "app/src/main/java/com/ornek/fittracker/ShakeDetector.java",
+      "language": "java",
+      "line": 44,
+      "end_line": 44,
+      "message": "Dinleyici kaydediliyor; kaldırma çağrısı başka bir sınıfta olabilir, bu dosyada bulunamadı.",
+      "before": "        sm.registerListener(this, accel, SensorManager.SENSOR_DELAY_UI);",
+      "after": null,
+      "fix": null
+    }
+  ],
+  "errors": [
+    {
+      "file": "app/src/main/java/com/ornek/fittracker/legacy/OldParser.java",
+      "message": "Dosya ayrıştırılamadı: sözdizimi hatası (satır 12)."
+    }
+  ]
+}

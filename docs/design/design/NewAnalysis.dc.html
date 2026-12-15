@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Yeni analiz</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6F3}
+a{color:#0F7A4A}a:hover{color:#0A5C37}
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.fu{animation:fu .6s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.08s}.d2{animation-delay:.16s}
+.spin{animation:spin .9s linear infinite}.bob{animation:bob 2.4s ease-in-out infinite}
+.drop{transition:border-color .2s,background .2s}.drop:hover{border-color:#0F7A4A;background:#F0F8F3}
+.in{width:100%;box-sizing:border-box;height:46px;border:1px solid #D5DCD4;border-radius:12px;padding:0 14px;font:inherit;font-size:14px;color:#0F1A14;background:#FFFFFF;outline:none}
+.in:focus{border-color:#0F7A4A;box-shadow:0 0 0 4px rgba(15,122,74,.14)}
+.bgfx{position:relative;isolation:isolate;overflow:hidden;background-image:url(/_blob/7a73e292be5a0ced030957eb104ca039);background-size:180px}
+.bgfx::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(15,122,74,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(15,122,74,.07) 1px,transparent 1px),radial-gradient(rgba(15,26,20,.12) 1.2px,transparent 1.6px);background-size:40px 40px,40px 40px,20px 20px;-webkit-mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);animation:pan 40s linear infinite}
+.bgfx::after{content:"";position:absolute;z-index:-1;pointer-events:none;top:-240px;right:-180px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(184,240,74,.30),rgba(15,122,74,.10) 40%,transparent 68%);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-240px,180px) scale(1.15)}}
+@keyframes pan{to{background-position:40px 40px,40px 40px,20px 20px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6F3; font-family: Inter, system-ui, sans-serif; color: #0F1A14">
+  <div style="flex: 1 1 248px; background: #0F1A14; display: flex; flex-direction: column">
+    <dc-import name="Sidebar" active="new" hint-size="100%,1000px"></dc-import>
+  </div>
+  <main class="bgfx" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 36px 40px 48px; display: flex; flex-direction: column; gap: 24px">
+    <div class="fu" style="display: flex; flex-direction: column; gap: 6px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Yeni Analiz</h1>
+      <p style="margin: 0; font-size: 15px; color: #5B6660">Android projeni yükle, hangi enerji kokularının aranacağını seç.</p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section class="fu d1" style="flex: 3 1 460px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+        <div role="tablist" aria-label="Kaynak" style="display: flex; background: #EEF1ED; border-radius: 12px; padding: 4px; max-width: 360px">
+          <button type="button" role="tab" aria-selected="{{isZip}}" onClick="{{toZip}}" style="{{zipTab}}">Zip yükle</button>
+          <button type="button" role="tab" aria-selected="{{isGit}}" onClick="{{toGit}}" style="{{gitTab}}">GitHub deposu</button>
+        </div>
+
+        <sc-if value="{{isZip}}" hint-placeholder-val="{{ true }}">
+          <label class="drop" style="border: 2px dashed #C5D2C7; border-radius: 16px; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; text-align: center">
+            <span class="bob" style="width: 56px; height: 56px; border-radius: 16px; background: #E3F4EA; display: flex; align-items: center; justify-content: center">
+              <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F7A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg>
+            </span>
+            <span style="font-size: 16px; font-weight: 600">Zip dosyasını buraya sürükle</span>
+            <span style="font-size: 13px; color: #5B6660">veya <span style="color: #0F7A4A; font-weight: 600">bilgisayarından seç</span> · en fazla 50 MB · .zip</span>
+            <input type="file" accept=".zip" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+          </label>
+        </sc-if>
+        <sc-if value="{{isGit}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Depo adresi
+              <input class="in" type="url" placeholder="https://github.com/kullanici/proje">
+            </label>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Dal (branch)
+              <input class="in" type="text" placeholder="main">
+            </label>
+            <p style="margin: 0; font-size: 13px; color: #5B6660">Yalnızca herkese açık depolar. Depo indirilir, kaynak dosyalar okunur.</p>
+          </div>
+        </sc-if>
+
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 13px; font-weight: 600">Aranacak kokular</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px">
+            <label style="flex: 1 1 180px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #BFDCCB; background: #F0F8F3; border-radius: 12px; font-size: 14px; font-weight: 500"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #0F7A4A">WakeLock</label>
+            <label style="flex: 1 1 180px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #BFDCCB; background: #F0F8F3; border-radius: 12px; font-size: 14px; font-weight: 500"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #0F7A4A">Konum takibi</label>
+            <label style="flex: 1 1 180px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #BFDCCB; background: #F0F8F3; border-radius: 12px; font-size: 14px; font-weight: 500"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #0F7A4A">Sensör dinleyicisi</label>
+            <label style="flex: 1 1 180px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px dashed #D5DCD4; border-radius: 12px; font-size: 14px; font-weight: 500; color: #5B6660"><input type="checkbox" disabled style="width: 18px; height: 18px">Sık sorgulama <span style="font-size: 11px; font-weight: 600; background: #EEF1ED; padding: 2px 6px; border-radius: 6px">Yakında</span></label>
+          </div>
+        </div>
+
+        <button type="button" onClick="{{start}}" disabled="{{running}}" style="{{startStyle}}">
+          <sc-if value="{{running}}" hint-placeholder-val="{{ false }}">
+            <span class="spin" style="width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #FFFFFF"></span>
+          </sc-if>
+          {{startLabel}}
+        </button>
+      </section>
+
+      <aside class="fu d2" style="flex: 2 1 320px; display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <h2 style="margin: 0; font-size: 17px; font-weight: 600">Analiz durumu</h2>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500; color: #0F7A4A">{{pct}}</span>
+          </div>
+          <div style="height: 8px; border-radius: 4px; background: #EEF1ED; overflow: hidden"><div style="{{barStyle}}"></div></div>
+          <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px">
+            <sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+              <li style="display: flex; align-items: center; gap: 12px; font-size: 14px">
+                <span style="{{s.dot}}">
+                  <sc-if value="{{s.done}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg></sc-if>
+                  <sc-if value="{{s.active}}" hint-placeholder-val="{{ false }}"><span class="spin" style="width: 12px; height: 12px; border-radius: 50%; border: 2px solid #BFDCCB; border-top-color: #0F7A4A"></span></sc-if>
+                </span>
+                <span style="display: flex; flex-direction: column; gap: 2px">
+                  <span style="{{s.labelStyle}}">{{s.label}}</span>
+                  <span style="font-size: 12px; color: #5B6660">{{s.note}}</span>
+                </span>
+              </li>
+            </sc-for>
+          </ol>
+          <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+            <a href="Results.dc.html" class="fu" style="height: 46px; border-radius: 12px; background: #0F1A14; color: #FFFFFF; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none">7 koku bulundu · Sonuçları gör
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+            </a>
+          </sc-if>
+        </section>
+        <section style="background: #0F1A14; color: #C9D3CC; border-radius: 16px; padding: 20px; display: flex; gap: 14px; align-items: flex-start">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B8F04A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          <span style="font-size: 13px; line-height: 1.6"><strong style="color: #FFFFFF">Güvenli analiz.</strong> Yüklenen kod sunucuda hiçbir zaman derlenmez veya çalıştırılmaz. Yalnızca okunur; zip içindeki dosya yolları kontrol edilir.</span>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { src: 'zip', step: -1 }; }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    const steps = [
+      ['Dosya alındı', 'fittracker.zip · 4,2 MB'],
+      ['Güvenlik kontrolü', 'Boyut sınırı ve zip yolları'],
+      ['Kod ayrıştırılıyor', 'tree-sitter · 84 Java/Kotlin dosyası'],
+      ['Kurallar çalışıyor', 'WakeLock, Konum, Sensör'],
+      ['Sonuçlar hazır', 'Düzeltme önerileri üretildi']
+    ];
+    const cur = this.state.step;
+    const done = cur >= steps.length;
+    const running = cur >= 0 && !done;
+    const isZip = this.state.src === 'zip';
+    const tab = 'flex: 1; height: 38px; border: none; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s;';
+    const on = ' background: #FFFFFF; color: #0F1A14; box-shadow: 0 1px 3px rgba(15,26,20,.12);';
+    const off = ' background: transparent; color: #5B6660;';
+    const pctNum = cur < 0 ? 0 : Math.min(100, Math.round((Math.min(cur, steps.length) / steps.length) * 100));
+    return {
+      isZip, isGit: !isZip,
+      zipTab: tab + (isZip ? on : off), gitTab: tab + (isZip ? off : on),
+      toZip: () => this.setState({ src: 'zip' }), toGit: () => this.setState({ src: 'git' }),
+      running, done,
+      pct: '%' + pctNum,
+      barStyle: 'height: 100%; border-radius: 4px; background: #0F7A4A; transition: width .6s cubic-bezier(.2,.7,.2,1); width: ' + pctNum + '%;',
+      startLabel: running ? 'Analiz ediliyor…' : done ? 'Yeniden analiz et' : 'Analizi başlat',
+      startStyle: 'height: 50px; border: none; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; color: #FFFFFF; background: ' + (running ? '#3E9C6D' : '#0F7A4A') + ';',
+      start: () => {
+        clearInterval(this.timer);
+        this.setState({ step: 0 });
+        this.timer = setInterval(() => {
+          const n = this.state.step + 1;
+          this.setState({ step: n });
+          if (n >= steps.length) clearInterval(this.timer);
+        }, 900);
+      },
+      steps: steps.map(([label, note], i) => {
+        const isDone = cur > i || done;
+        const active = cur === i && !done;
+        return {
+          label, note, done: isDone, active,
+          dot: 'width: 24px; height: 24px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background .3s; ' + (isDone ? 'background: #0F7A4A;' : active ? 'background: #E3F4EA;' : 'background: #EEF1ED;'),
+          labelStyle: 'font-weight: 600; color: ' + (isDone || active ? '#0F1A14' : '#5B6660') + ';'
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

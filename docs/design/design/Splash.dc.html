@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>WattSmell açılış</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A120E}
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 0 rgba(184,240,74,0))}50%{filter:drop-shadow(0 0 28px rgba(184,240,74,.45))}}
+@keyframes zap{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:1}}
+.fu{animation:fu .7s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.15s}.d2{animation-delay:.3s}
+.glow{animation:glow 2.4s ease-in-out infinite}.zap{animation:zap .5s cubic-bezier(.2,.9,.3,1.3) both}
+.ws{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(64px,11vw,168px);line-height:1;letter-spacing:-0.035em;white-space:nowrap}
+.dots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(184,240,74,.14) 1.2px,transparent 1.7px);background-size:26px 26px;-webkit-mask-image:radial-gradient(ellipse 60% 55% at 50% 50%,#000,transparent 80%);mask-image:radial-gradient(ellipse 60% 55% at 50% 50%,#000,transparent 80%)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="{{rootStyle}}">
+  <div class="dots"></div>
+
+  <div style="position: relative; display: flex; align-items: center; gap: 18px">
+    <div style="position: relative; display: inline-block">
+      <div class="ws" style="color: transparent; -webkit-text-stroke: 2px rgba(184,240,74,.28)">WattSmell</div>
+      <div aria-hidden="true" style="{{fillStyle}}">
+        <div class="ws"><span style="color: #B8F04A">Watt</span><span style="color: #FFFFFF">Smell</span></div>
+      </div>
+      <div aria-hidden="true" style="{{edgeStyle}}"></div>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 16px; width: min(420px, 80vw)">
+    <div style="flex: 1; height: 3px; border-radius: 2px; background: #1C2B22; overflow: hidden"><div style="{{barStyle}}"></div></div>
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #B8F04A; width: 44px; text-align: right">{{pctLabel}}</span>
+  </div>
+
+  <a href="Login.dc.html" ref="{{setLink}}" aria-hidden="true" tabindex="-1" style="position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0">Giriş</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"duration":{"editor":"range","min":1,"max":6,"step":0.5,"unit":"sn","default":2.8},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { p: 0, leaving: false }; }
+  componentDidMount() { this.run(); }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); clearTimeout(this.t1); clearTimeout(this.t2); }
+  finish(hold) {
+    this.t1 = setTimeout(() => {
+      this.setState({ leaving: true });
+      this.t2 = setTimeout(() => { if (this.link) this.link.click(); }, 450);
+    }, hold);
+  }
+  run() {
+    cancelAnimationFrame(this.raf);
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { this.setState({ p: 1 }); this.finish(800); return; }
+    const dur = (this.props.duration ?? 2.8) * 1000;
+    const t0 = performance.now();
+    const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const tick = (now) => {
+      const x = Math.min(1, (now - t0) / dur);
+      this.setState({ p: ease(x) });
+      if (x < 1) this.raf = requestAnimationFrame(tick);
+      else this.finish(500);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  renderVals() {
+    const p = this.state.p;
+    const top = (1 - p) * 100;
+    const done = p >= 1;
+    return {
+      rootStyle: 'position: relative; min-height: 100vh; background: #0A120E; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; padding: 48px 24px; box-sizing: border-box; overflow: hidden; transition: opacity .45s ease, transform .45s ease; opacity: ' + (this.state.leaving ? 0 : 1) + '; transform: scale(' + (this.state.leaving ? 1.04 : 1) + ');',
+      pctLabel: '%' + Math.round(p * 100),
+      fillStyle: 'position: absolute; inset: 0; clip-path: inset(' + top.toFixed(2) + '% 0 0 0);',
+      edgeStyle: 'position: absolute; left: -2%; right: -2%; height: 2px; border-radius: 2px; background: #B8F04A; box-shadow: 0 0 18px 4px rgba(184,240,74,.55); top: calc(' + top.toFixed(2) + '% - 1px); opacity: ' + (done ? 0 : 1) + '; transition: opacity .5s;',
+      barStyle: 'height: 100%; background: #B8F04A; width: ' + (p * 100).toFixed(1) + '%;',
+      setLink: (el) => { this.link = el; }
+    };
+  }
+}
+</script>
+</body>
+</html>

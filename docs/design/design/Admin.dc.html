@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Admin paneli</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6F3}
+a{color:#0F7A4A}a:hover{color:#0A5C37}
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes gx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.fu{animation:fu .5s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.06s}.d2{animation-delay:.12s}.d3{animation-delay:.18s}.d4{animation-delay:.24s}
+.gx{transform-origin:left;animation:gx 1s .3s cubic-bezier(.2,.7,.2,1) both}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
+.t th{font-size:12px;font-weight:600;color:#5B6660;text-align:left;padding:12px 16px;border-bottom:1px solid #E3E8E2}
+.t td{font-size:14px;padding:12px 16px;border-bottom:1px solid #EEF1ED}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.sel{height:36px;border:1px solid #D5DCD4;border-radius:10px;padding:0 10px;font:inherit;font-size:13px;background:#FFFFFF;color:#0F1A14}
+.bgfx{position:relative;isolation:isolate;overflow:hidden;background-image:url(/_blob/7a73e292be5a0ced030957eb104ca039);background-size:180px}
+.bgfx::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(15,122,74,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(15,122,74,.07) 1px,transparent 1px),radial-gradient(rgba(15,26,20,.12) 1.2px,transparent 1.6px);background-size:40px 40px,40px 40px,20px 20px;-webkit-mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);animation:pan 40s linear infinite}
+.bgfx::after{content:"";position:absolute;z-index:-1;pointer-events:none;top:-240px;right:-180px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(184,240,74,.30),rgba(15,122,74,.10) 40%,transparent 68%);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-240px,180px) scale(1.15)}}
+@keyframes pan{to{background-position:40px 40px,40px 40px,20px 20px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6F3; font-family: Inter, system-ui, sans-serif; color: #0F1A14">
+  <div style="flex: 1 1 248px; background: #0F1A14; display: flex; flex-direction: column">
+    <dc-import name="Sidebar" active="admin" hint-size="100%,1000px"></dc-import>
+  </div>
+  <main class="bgfx" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 36px 40px 48px; display: flex; flex-direction: column; gap: 22px">
+    <div class="fu" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #0F1A14; background: #B8F04A; padding: 4px 8px; border-radius: 6px">ADMIN</span>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Admin Paneli</h1>
+        <p style="margin: 0; font-size: 15px; color: #5B6660">Kullanıcılar, roller ve geri bildirimlerden çıkan kural isabeti.</p>
+      </div>
+      <button type="button" style="height: 44px; padding: 0 18px; border: none; border-radius: 12px; background: #0F7A4A; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; cursor: pointer">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6"></path></svg>
+        Kullanıcı davet et
+      </button>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <div class="fu d1" style="flex: 1 1 190px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #5B6660; font-weight: 500">Kullanıcı</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700">24</span></div>
+      <div class="fu d2" style="flex: 1 1 190px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #5B6660; font-weight: 500">Toplam analiz</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700">112</span></div>
+      <div class="fu d3" style="flex: 1 1 190px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #5B6660; font-weight: 500">Yanlış uyarı oranı</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; color: #B83E0C">%13</span></div>
+      <div class="fu d4" style="flex: 1 1 190px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #5B6660; font-weight: 500">Ortalama memnuniyet</span><span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700">4,3 <span style="font-size: 16px; color: #5B6660">/ 5</span></span></div>
+    </div>
+
+    <section style="background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 8px 8px 4px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 16px 8px">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">Kullanıcılar ve roller</h2>
+        <label style="display: flex; align-items: center; gap: 8px; border: 1px solid #D5DCD4; border-radius: 10px; padding: 0 12px; height: 38px">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5B6660" stroke-width="2" stroke-linecap="round"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"></path></svg>
+          <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Kullanıcı ara</span>
+          <input type="search" placeholder="Kullanıcı ara" style="border: none; outline: none; font: inherit; font-size: 13px; width: 180px; background: transparent">
+        </label>
+      </div>
+      <div style="overflow-x: auto">
+        <table class="t" style="min-width: 760px">
+          <thead>
+            <tr><th scope="col" style="width: 30%">Kullanıcı</th><th scope="col" style="width: 16%">Rol</th><th scope="col" style="width: 12%">Proje</th><th scope="col" style="width: 18%">Son giriş</th><th scope="col" style="width: 12%">Durum</th><th scope="col" style="width: 12%">İşlem</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row" style="text-align: left; padding: 12px 16px; border-bottom: 1px solid #EEF1ED"><span style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border-radius: 50%; background: #0F1A14; color: #B8F04A; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">M</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">Merve</span><span style="font-size: 12px; font-weight: 400; color: #5B6660">merve@ornek.edu.tr</span></span></span></th><td><select class="sel" aria-label="Merve rolü"><option selected>Admin</option><option>Kullanıcı</option></select></td><td>5</td><td style="color: #33403A">Bugün, 23:10</td><td><span style="font-size: 12px; font-weight: 600; color: #0A5C37; background: #E3F4EA; padding: 4px 10px; border-radius: 999px">Aktif</span></td><td><button type="button" aria-label="Merve için diğer işlemler" style="width: 36px; height: 36px; border: 1px solid #E3E8E2; border-radius: 10px; background: #FFFFFF; cursor: pointer; font: inherit; font-weight: 700; color: #33403A">···</button></td></tr>
+            <tr><th scope="row" style="text-align: left; padding: 12px 16px; border-bottom: 1px solid #EEF1ED"><span style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border-radius: 50%; background: #E3F4EA; color: #0A5C37; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">K1</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">[Ekip üyesi 1]</span><span style="font-size: 12px; font-weight: 400; color: #5B6660">uye1@ornek.edu.tr</span></span></span></th><td><select class="sel" aria-label="Ekip üyesi 1 rolü"><option selected>Admin</option><option>Kullanıcı</option></select></td><td>4</td><td style="color: #33403A">Bugün, 21:47</td><td><span style="font-size: 12px; font-weight: 600; color: #0A5C37; background: #E3F4EA; padding: 4px 10px; border-radius: 999px">Aktif</span></td><td><button type="button" aria-label="Ekip üyesi 1 için diğer işlemler" style="width: 36px; height: 36px; border: 1px solid #E3E8E2; border-radius: 10px; background: #FFFFFF; cursor: pointer; font: inherit; font-weight: 700; color: #33403A">···</button></td></tr>
+            <tr><th scope="row" style="text-align: left; padding: 12px 16px; border-bottom: 1px solid #EEF1ED"><span style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border-radius: 50%; background: #E3F4EA; color: #0A5C37; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">K2</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">[Ekip üyesi 2]</span><span style="font-size: 12px; font-weight: 400; color: #5B6660">uye2@ornek.edu.tr</span></span></span></th><td><select class="sel" aria-label="Ekip üyesi 2 rolü"><option selected>Admin</option><option>Kullanıcı</option></select></td><td>3</td><td style="color: #33403A">Dün, 16:02</td><td><span style="font-size: 12px; font-weight: 600; color: #0A5C37; background: #E3F4EA; padding: 4px 10px; border-radius: 999px">Aktif</span></td><td><button type="button" aria-label="Ekip üyesi 2 için diğer işlemler" style="width: 36px; height: 36px; border: 1px solid #E3E8E2; border-radius: 10px; background: #FFFFFF; cursor: pointer; font: inherit; font-weight: 700; color: #33403A">···</button></td></tr>
+            <tr><th scope="row" style="text-align: left; padding: 12px 16px; border-bottom: 1px solid #EEF1ED"><span style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border-radius: 50%; background: #EEF1ED; color: #33403A; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">T</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">Test kullanıcısı</span><span style="font-size: 12px; font-weight: 400; color: #5B6660">test@ornek.edu.tr</span></span></span></th><td><select class="sel" aria-label="Test kullanıcısı rolü"><option>Admin</option><option selected>Kullanıcı</option></select></td><td>2</td><td style="color: #33403A">12 Ara 2026</td><td><span style="font-size: 12px; font-weight: 600; color: #0A5C37; background: #E3F4EA; padding: 4px 10px; border-radius: 999px">Aktif</span></td><td><button type="button" aria-label="Test kullanıcısı için diğer işlemler" style="width: 36px; height: 36px; border: 1px solid #E3E8E2; border-radius: 10px; background: #FFFFFF; cursor: pointer; font: inherit; font-weight: 700; color: #33403A">···</button></td></tr>
+            <tr><th scope="row" style="text-align: left; padding: 12px 16px"><span style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border-radius: 50%; background: #EEF1ED; color: #33403A; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">D</span><span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">Demo hesabı</span><span style="font-size: 12px; font-weight: 400; color: #5B6660">demo@ornek.edu.tr</span></span></span></th><td><select class="sel" aria-label="Demo hesabı rolü"><option>Admin</option><option selected>Kullanıcı</option></select></td><td>1</td><td style="color: #33403A">2 Ara 2026</td><td><span style="font-size: 12px; font-weight: 600; color: #5B6660; background: #EEF1ED; padding: 4px 10px; border-radius: 999px">Pasif</span></td><td><button type="button" aria-label="Demo hesabı için diğer işlemler" style="width: 36px; height: 36px; border: 1px solid #E3E8E2; border-radius: 10px; background: #FFFFFF; cursor: pointer; font: inherit; font-weight: 700; color: #33403A">···</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <section style="flex: 1 1 360px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0; font-size: 17px; font-weight: 600">Kural isabeti</h2>
+          <span style="font-size: 13px; color: #5B6660">Kullanıcıların "doğru" işaretlediği uyarıların oranı</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 500">WakeLock</span><span style="font-weight: 600">%91 · 98 oy</span></div>
+          <div style="height: 10px; border-radius: 5px; background: #EEF1ED"><div class="gx" style="width: 91%; height: 100%; border-radius: 5px; background: #0F7A4A"></div></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 500">Sensör</span><span style="font-weight: 600">%86 · 51 oy</span></div>
+          <div style="height: 10px; border-radius: 5px; background: #EEF1ED"><div class="gx" style="width: 86%; height: 100%; border-radius: 5px; background: #3E9C6D"></div></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 500">Konum</span><span style="font-weight: 600">%84 · 63 oy</span></div>
+          <div style="height: 10px; border-radius: 5px; background: #EEF1ED"><div class="gx" style="width: 84%; height: 100%; border-radius: 5px; background: #8CC9A6"></div></div>
+        </div>
+      </section>
+      <section style="flex: 1 1 360px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">Son yorumlar</h2>
+        <div style="display: flex; flex-direction: column; gap: 6px; padding-bottom: 14px; border-bottom: 1px solid #EEF1ED">
+          <span style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 600">FitTracker · 5/5</span><span style="color: #5B6660">Bugün</span></span>
+          <span style="font-size: 14px; line-height: 1.5; color: #33403A">Önce/sonra görünümü çok net, düzeltmeyi direkt uyguladım.</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 600">PodcastPlayer · 3/5</span><span style="color: #5B6660">2 Ara</span></span>
+          <span style="font-size: 14px; line-height: 1.5; color: #33403A">Konum uyarısı yanlıştı, güncellemeler başka sınıfta durduruluyor.</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Otomatik düzeltme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6F3}
+a{color:#0F7A4A}a:hover{color:#0A5C37}
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.95)}100%{opacity:1;transform:none}}
+.fu{animation:fu .5s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.08s}
+.ln{animation:slide .35s cubic-bezier(.2,.7,.2,1) both}
+.pop{animation:pop .3s cubic-bezier(.2,.9,.3,1.2) both}
+.bgfx{position:relative;isolation:isolate;overflow:hidden;background-image:url(/_blob/7a73e292be5a0ced030957eb104ca039);background-size:180px}
+.bgfx::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(15,122,74,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(15,122,74,.07) 1px,transparent 1px),radial-gradient(rgba(15,26,20,.12) 1.2px,transparent 1.6px);background-size:40px 40px,40px 40px,20px 20px;-webkit-mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);animation:pan 40s linear infinite}
+.bgfx::after{content:"";position:absolute;z-index:-1;pointer-events:none;top:-240px;right:-180px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(184,240,74,.30),rgba(15,122,74,.10) 40%,transparent 68%);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-240px,180px) scale(1.15)}}
+@keyframes pan{to{background-position:40px 40px,40px 40px,20px 20px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6F3; font-family: Inter, system-ui, sans-serif; color: #0F1A14">
+  <div style="flex: 1 1 248px; background: #0F1A14; display: flex; flex-direction: column">
+    <dc-import name="Sidebar" active="fix" hint-size="100%,1000px"></dc-import>
+  </div>
+  <main class="bgfx" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 36px 40px 48px; display: flex; flex-direction: column; gap: 22px">
+    <div class="fu" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; color: #5B6660"><a href="Results.dc.html" style="color: #5B6660; text-decoration: none">Analiz Sonuçları</a> / Düzeltme</span>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Otomatik Düzeltme</h1>
+        <p style="margin: 0; font-size: 14px; color: #5B6660">Önerilen değişikliği incele, uygula, istersen geri al.</p>
+      </div>
+      <div role="tablist" aria-label="Düzeltme örneği" style="display: flex; background: #E8ECE7; border-radius: 12px; padding: 4px">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+          <button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <section class="fu d1" style="background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #E3E8E2">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#33403A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"></path></svg>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 500">{{file}}</span>
+        <span style="font-size: 12px; font-weight: 600; color: #9A2F05; background: #FDE7DC; padding: 3px 8px; border-radius: 6px">−{{delCount}}</span>
+        <span style="font-size: 12px; font-weight: 600; color: #0A5C37; background: #E3F4EA; padding: 3px 8px; border-radius: 6px">+{{addCount}}</span>
+        <span style="margin-left: auto; font-size: 13px; color: #5B6660">{{rule}}</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap">
+        <div style="flex: 1 1 380px; min-width: 0; border-right: 1px solid #E3E8E2">
+          <div style="padding: 10px 20px; font-size: 12px; font-weight: 600; letter-spacing: .06em; color: #9A2F05; background: #FDF3EE">ÖNCE</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 26px; padding: 8px 0 14px; overflow-x: auto">
+            <sc-for list="{{before}}" as="l" hint-placeholder-count="6">
+              <div class="ln" style="{{l.style}}"><span style="display: inline-block; width: 36px; text-align: right; color: #8C9A91; margin-right: 14px">{{l.n}}</span><span style="display: inline-block; width: 14px; color: #B83E0C">{{l.mark}}</span>{{l.text}}</div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="flex: 1 1 380px; min-width: 0">
+          <div style="padding: 10px 20px; font-size: 12px; font-weight: 600; letter-spacing: .06em; color: #0A5C37; background: #EEF8F2">SONRA</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 26px; padding: 8px 0 14px; overflow-x: auto">
+            <sc-for list="{{after}}" as="l" hint-placeholder-count="8">
+              <div class="ln" style="{{l.style}}"><span style="display: inline-block; width: 36px; text-align: right; color: #8C9A91; margin-right: 14px">{{l.n}}</span><span style="display: inline-block; width: 14px; color: #0A5C37">{{l.mark}}</span>{{l.text}}</div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch">
+      <section style="flex: 2 1 420px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 600">Neden bu düzeltme?</h2>
+        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #33403A">{{why}}</p>
+      </section>
+      <section style="flex: 1 1 300px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; justify-content: center">
+        <sc-if value="{{applied}}" hint-placeholder-val="{{ false }}">
+          <div class="pop" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #E3F4EA; color: #0A5C37; font-size: 14px; font-weight: 600">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"></path></svg>
+            Düzeltme uygulandı
+          </div>
+        </sc-if>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <sc-if value="{{notApplied}}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{apply}}" style="flex: 1; height: 46px; border: none; border-radius: 12px; background: #0F7A4A; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Düzeltmeyi uygula</button>
+          </sc-if>
+          <sc-if value="{{applied}}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{undo}}" style="flex: 1; height: 46px; border: 1px solid #D5DCD4; border-radius: 12px; background: #FFFFFF; color: #0F1A14; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6M3 13a9 9 0 1 0 3-6.7L3 9"></path></svg>
+              Geri al
+            </button>
+          </sc-if>
+          <a href="#" style="flex: 1; height: 46px; border-radius: 12px; background: #0F1A14; color: #FFFFFF; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>
+            Dosyayı indir
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { ex: 'wl', applied: false }; }
+  renderVals() {
+    const ex = {
+      wl: { label: 'WakeLock', file: 'SyncService.kt', rule: 'Kural: WakeLockNotReleased', start: 40,
+        why: 'Kilit alındıktan sonra hiçbir yolda bırakılmıyor; telefon ekran kapalıyken bile uyuyamıyor. Düzeltme, kilide zaman aşımı ekliyor ve bırakma işlemini finally bloğuna koyarak hata olsa bile kilidin açılmasını garanti ediyor.',
+        before: [['c', 'fun syncNow() {'], ['c', '    wakeLock = pm.newWakeLock(PARTIAL_WAKE_LOCK, "app:sync")'], ['d', '    wakeLock.acquire()'], ['d', '    syncData()'], ['c', '}']],
+        after: [['c', 'fun syncNow() {'], ['c', '    wakeLock = pm.newWakeLock(PARTIAL_WAKE_LOCK, "app:sync")'], ['a', '    wakeLock.acquire(10 * 60 * 1000L)'], ['a', '    try {'], ['a', '        syncData()'], ['a', '    } finally {'], ['a', '        if (wakeLock.isHeld) wakeLock.release()'], ['a', '    }'], ['c', '}']] },
+      loc: { label: 'Konum', file: 'TrackingService.kt', rule: 'Kural: LocationUpdatesNotRemoved', start: 55,
+        why: 'Servis konum güncellemelerini başlatıyor ama servis kapanırken durdurmuyor; GPS arka planda çalışmaya devam ediyor. Düzeltme, onDestroy() içinde güncellemeleri kaldırıyor.',
+        before: [['c', 'override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {'], ['c', '    client.requestLocationUpdates(req, callback, looper)'], ['c', '    return START_STICKY'], ['c', '}']],
+        after: [['c', 'override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {'], ['c', '    client.requestLocationUpdates(req, callback, looper)'], ['c', '    return START_STICKY'], ['c', '}'], ['a', ''], ['a', 'override fun onDestroy() {'], ['a', '    client.removeLocationUpdates(callback)'], ['a', '    super.onDestroy()'], ['a', '}']] },
+      sen: { label: 'Sensör', file: 'StepCounter.kt', rule: 'Kural: SensorListenerNotUnregistered', start: 26,
+        why: 'Sensör dinleyicisi onResume() içinde kaydediliyor ama ekran arka plana geçince kaldırılmıyor; sensör en hızlı modda okunmaya devam ediyor. Düzeltme, onPause() içinde dinleyiciyi kaldırıyor.',
+        before: [['c', 'override fun onResume() {'], ['c', '    super.onResume()'], ['c', '    sensorManager.registerListener(this, step, SENSOR_DELAY_FASTEST)'], ['c', '}']],
+        after: [['c', 'override fun onResume() {'], ['c', '    super.onResume()'], ['c', '    sensorManager.registerListener(this, step, SENSOR_DELAY_FASTEST)'], ['c', '}'], ['a', ''], ['a', 'override fun onPause() {'], ['a', '    sensorManager.unregisterListener(this)'], ['a', '    super.onPause()'], ['a', '}']] }
+    };
+    const cur = ex[this.state.ex];
+    const base = 'white-space: pre; padding: 0 20px 0 6px;';
+    const mk = (rows, sign) => rows.map(([k, text], i) => ({
+      n: cur.start + i, text, mark: k === 'c' ? '' : sign,
+      style: base + ' animation-delay: ' + (i * 40) + 'ms;' + (k === 'd' ? ' background: #FDE7DC;' : k === 'a' ? ' background: #E3F4EA;' : '')
+    }));
+    const tab = 'height: 38px; padding: 0 16px; border: none; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s;';
+    return {
+      tabs: Object.keys(ex).map((k) => ({ label: ex[k].label, on: k === this.state.ex,
+        style: tab + (k === this.state.ex ? ' background: #FFFFFF; color: #0F1A14; box-shadow: 0 1px 3px rgba(15,26,20,.12);' : ' background: transparent; color: #5B6660;'),
+        pick: () => this.setState({ ex: k, applied: false }) })),
+      file: cur.file, rule: cur.rule, why: cur.why,
+      before: mk(cur.before, '−'), after: mk(cur.after, '+'),
+      delCount: cur.before.filter((r) => r[0] === 'd').length,
+      addCount: cur.after.filter((r) => r[0] === 'a').length,
+      applied: this.state.applied, notApplied: !this.state.applied,
+      apply: () => this.setState({ applied: true }),
+      undo: () => this.setState({ applied: false })
+    };
+  }
+}
+</script>
+</body>
+</html>
