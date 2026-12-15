@@ -1,0 +1,119 @@
+"""WakeLock kokusu: kilit alınıyor (acquire) ama düzgün bırakılmıyor (release).
+
+İki durum aranır (kural adları docs/sample-result.json ile aynı):
+
+1. WakeLockNotReleased — acquire() var, aynı kilit için dosyada hiç release() yok.
+   - acquire() argümansızsa: önem "high". Kilit sonsuza kadar açık kalabilir.
+   - acquire(zamanAsimi) ise: önem "low". Kilit en geç süre dolunca bırakılır.
+   - Kilit private olmayan bir sınıf alanındaysa durum "suspicious": başka bir
+     sınıf release() çağırıyor olabilir, tree-sitter bunu göremez.
+
+2. WakeLockNotReleasedOnError — acquire() ile release() aynı fonksiyonda, araya iş
+   giriyor ama release() bir finally bloğunda değil. Aradaki kod hata verirse
+   release() çalışmaz. Önem "medium".
+
+Yalnızca `newWakeLock(...)` sonucunun atandığı değişkenler izlenir. Böylece
+Semaphore.acquire() gibi WakeLock'la ilgisi olmayan çağrılar yanlış uyarı vermez.
+
+Sınırlılıklar (raporda yazılacak):
+- Türler çözülmez; kilit başka dosyada oluşturulup buraya parametre olarak geliyorsa
+  izlenmez.
+- Kotlin'deki `newWakeLock(...).apply { acquire() }` kalıbı şimdilik izlenmez.
+- if/else dalları ayrı ayrı incelenmez: release() herhangi bir dalda varsa
+  "bırakılıyor" sayılır.
+"""
+from engine.bulgu import Bulgu
+from engine.kurallar.temel import KokuKurali
+from engine.parser import Cagri, KodDosyasi, fonksiyonu, ifadesi
+
+
+def _ayni_dugum(a, b) -> bool:
+    if a is None or b is None:
+        return a is b
+    return (a.start_byte, a.end_byte, a.type) == (b.start_byte, b.end_byte, b.type)
+
+
+class WakeLockKurali(KokuKurali):
+    koku = "wakelock"
+
+    def kontrol_et(self, dosya: KodDosyasi) -> list[Bulgu]:
+        cagrilar = dosya.cagrilar()
+        kilitler = {dosya.atanan_degisken(c) for c in cagrilar if c.metot == "newWakeLock"}
+        kilitler.discard(None)
+        kilitler.discard("")
+
+        bulgular = []
+        for ad in sorted(kilitler):
+            alanlar = [c for c in cagrilar if c.metot == "acquire" and c.degisken == ad]
+            birakmalar = [c for c in cagrilar if c.metot == "release" and c.degisken == ad]
+            for acq in alanlar:
+                if not birakmalar:
+                    bulgular.append(self._hic_birakilmiyor(dosya, ad, acq))
+                else:
+                    b = self._hata_olursa_birakilmiyor(dosya, ad, acq, birakmalar)
+                    if b:
+                        bulgular.append(b)
+        return bulgular
+
+    # --- 1. durum ---
+    def _hic_birakilmiyor(self, dosya: KodDosyasi, ad: str, acq: Cagri) -> Bulgu:
+        ifade = ifadesi(acq.dugum)
+        bas, son = ifade.start_point[0] + 1, ifade.end_point[0] + 1
+        zaman_asimli = acq.arguman_sayisi > 0
+
+        if zaman_asimli:
+            onem = "low"
+            mesaj = (f"{acq.nesne}.acquire() zaman aşımıyla çağrılıyor ama {ad}.release() hiçbir yerde "
+                     f"çağrılmıyor. Kilit ancak süre dolunca bırakılır; o süre boyunca telefon uyuyamaz.")
+        else:
+            onem = "high"
+            mesaj = (f"{acq.nesne}.acquire() çağrılıyor ama bu dosyada {ad}.release() hiçbir yerde "
+                     f"çağrılmıyor. Telefon ekran kapalıyken de uyuyamaz ve pil boşa harcanır.")
+
+        durum = self._durum(dosya, ad)
+        if durum == "suspicious":
+            mesaj += " Kilit başka bir sınıfta bırakılıyor olabilir; kontrol edin."
+
+        return Bulgu(
+            smell=self.koku, rule_id="WakeLockNotReleased", severity=onem, status=durum,
+            file=dosya.goreli_yol, language=dosya.dil, line=bas, end_line=son,
+            message=mesaj, before=dosya.satir_araligi(bas, son),
+        )
+
+    def _durum(self, dosya: KodDosyasi, ad: str) -> str:
+        tanimlar = dosya.tanimlar(ad)
+        if not tanimlar:
+            return "suspicious"
+        if all((not t.alan_mi) or t.ozel_mi for t in tanimlar):
+            return "confirmed"   # yerel değişken ya da private alan: başkası bırakamaz
+        return "suspicious"
+
+    # --- 2. durum ---
+    def _hata_olursa_birakilmiyor(self, dosya, ad, acq, birakmalar) -> Bulgu | None:
+        if acq.arguman_sayisi > 0:
+            return None          # zaman aşımı zaten bir güvence
+        fn = fonksiyonu(acq.dugum)
+        ayni_fonksiyonda = [r for r in birakmalar if _ayni_dugum(fonksiyonu(r.dugum), fn)]
+        if not ayni_fonksiyonda:
+            return None          # örn. onResume'da al, onPause'da bırak: doğru kullanım
+        if any(r.finally_icinde for r in ayni_fonksiyonda):
+            return None
+        sonraki = [r for r in ayni_fonksiyonda if r.dugum.start_byte > acq.dugum.end_byte]
+        if not sonraki:
+            return None
+        rel = sonraki[0]
+
+        acq_ifade, rel_ifade = ifadesi(acq.dugum), ifadesi(rel.dugum)
+        bas, son = acq_ifade.start_point[0] + 1, rel_ifade.end_point[0] + 1
+        arada = [s.strip() for s in dosya.satirlar[acq_ifade.end_point[0] + 1:rel_ifade.start_point[0]]]
+        arada_is_var = any(s and not s.startswith(("//", "/*", "*")) for s in arada)
+        if not arada_is_var:
+            return None          # acquire(); release(); arka arkaya: risk yok
+
+        return Bulgu(
+            smell=self.koku, rule_id="WakeLockNotReleasedOnError", severity="medium",
+            status="confirmed", file=dosya.goreli_yol, language=dosya.dil, line=bas, end_line=son,
+            message=(f"{ad}.release() yalnızca aradaki kod sorunsuz çalışırsa çağrılıyor. "
+                     f"Arada bir hata olursa kilit açık kalır. release() bir finally bloğuna taşınmalı."),
+            before=dosya.satir_araligi(bas, son),
+        )
