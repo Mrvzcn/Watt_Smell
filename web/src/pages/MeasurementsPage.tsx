@@ -15,7 +15,7 @@ const Y_MAX = 30
  */
 export function MeasurementsPage() {
   const { data, error, loading, reload } = useAsync(() => api.getMeasurements(), [])
-  const [smell, setSmell] = useState<SmellKind>('WakeLock')
+  const [smell, setSmell] = useState<SmellKind>('wakelock')
 
   const downloadCsv = async () => downloadBlob(await api.downloadMeasurementsCsv(), 'wattsmell-olcumler.csv')
 

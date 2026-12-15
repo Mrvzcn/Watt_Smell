@@ -8,7 +8,7 @@ import { SEVERITY_LABEL, SMELL_ORDER, SMELLS } from '@/domain/smells'
 import type { AnalysisResult, Finding, Severity, SmellKind, Vote } from '@/domain/types'
 import { useAsync } from '@/hooks/useAsync'
 import { cx } from '@/lib/cx'
-import { fileName, flaggedCode } from '@/lib/findings'
+import { fileName, flaggedCode, hasFix } from '@/lib/findings'
 import { formatDateTime, formatNumber } from '@/lib/format'
 
 type Filter = 'all' | SmellKind
@@ -33,7 +33,7 @@ function Results({ result, initialIgnored }: { result: AnalysisResult; initialIg
   const findings = active.filter((f) => filter === 'all' || f.smell === filter)
   const ignoredFindings = result.findings.filter((f) => ignored.has(f.id))
   const given = active.filter((f) => votes[f.id]).length
-  const suspiciousCount = active.filter((f) => f.severity === 'suspicious').length
+  const suspiciousCount = active.filter((f) => f.status === 'suspicious').length
 
   const toggleIgnore = (f: Finding, value: boolean) => {
     setIgnoredIds((s) => {
@@ -57,8 +57,9 @@ function Results({ result, initialIgnored }: { result: AnalysisResult; initialIg
   const meta = [
     formatDateTime(result.created_at),
     `${result.files_scanned} dosya tarandı`,
-    result.duration_ms !== undefined ? `${formatNumber(result.duration_ms / 1000)} sn` : null,
-  ].filter(Boolean)
+    `${formatNumber(result.duration_ms / 1000)} sn`,
+    `Motor ${result.engine_version}`,
+  ]
 
   return (
     <>
@@ -121,7 +122,7 @@ function Results({ result, initialIgnored }: { result: AnalysisResult; initialIg
             finding={f}
             vote={votes[f.id]}
             onVote={(v) => vote(f, v)}
-            onIgnore={() => toggleIgnore(f, true)}
+            onIgnore={f.status === 'suspicious' ? () => toggleIgnore(f, true) : undefined}
           />
         ))}
         {findings.length === 0 && (
@@ -151,6 +152,26 @@ function Results({ result, initialIgnored }: { result: AnalysisResult; initialIg
         </section>
       )}
 
+      {result.errors.length > 0 && (
+        <section aria-label="Okunamayan dosyalar" className="flex flex-col gap-2 rounded-2xl border border-med bg-med-bg/40 px-5 py-4">
+          <h2 className="m-0 flex items-center gap-2 text-sm font-semibold text-med-text">
+            <Icon name="warning" size={16} strokeWidth={2} />
+            {result.errors.length} dosya okunamadı
+          </h2>
+          <p className="m-0 text-[13px] text-mid">Bu dosyalar taranmadı; içlerindeki kokular listede yok.</p>
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+            {result.errors.map((e) => (
+              <li key={e.file} className="flex flex-wrap gap-x-3 text-[13px]">
+                <span className="font-mono text-mid" title={e.file}>
+                  {fileName(e.file)}
+                </span>
+                <span className="text-muted">{e.message}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <p className="m-0 max-w-[760px] text-[13px] leading-relaxed text-muted">
         Not: Kod, türleri çözmeden yapısal olarak okunur. Kaynak başka bir dosyada kapatılıyorsa uyarı yanlış olabilir; bu durumda yanlış olarak işaretle, geri bildirim aracın
         isabetini ölçmek için kullanılır. Bilinçli kullanımlar "Şüpheli" diye işaretlenir; bunları yok sayabilirsin.
@@ -164,14 +185,14 @@ function Results({ result, initialIgnored }: { result: AnalysisResult; initialIg
 const SEVERITY_STYLE: Record<Severity, { stripe: string; tone: 'danger' | 'warning' | 'neutral' }> = {
   high: { stripe: 'bg-high', tone: 'danger' },
   medium: { stripe: 'bg-med', tone: 'warning' },
-  suspicious: { stripe: 'bg-faint', tone: 'neutral' },
+  low: { stripe: 'bg-faint', tone: 'neutral' },
 }
 
 type FindingCardProps = {
   analysisId: string
   finding: Finding
 } & (
-  | { ignored?: false; vote?: Vote; onVote: (v: Vote) => void; onIgnore: () => void }
+  | { ignored?: false; vote?: Vote; onVote: (v: Vote) => void; onIgnore?: () => void }
   | { ignored: true; onRestore: () => void }
 )
 
@@ -191,9 +212,12 @@ function FindingCard(props: FindingCardProps) {
       <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Tag tone="success">{SMELLS[f.smell].label}</Tag>
-          <span title={f.severity === 'suspicious' ? 'Kesin hata değil; bilinçli kullanım olabilir.' : undefined}>
-            <Tag tone={style.tone}>{SEVERITY_LABEL[f.severity]}</Tag>
-          </span>
+          <Tag tone={style.tone}>{SEVERITY_LABEL[f.severity]}</Tag>
+          {f.status === 'suspicious' && (
+            <span title="Kesin hata değil; bilinçli kullanım olabilir.">
+              <span className="rounded-md border border-med bg-divider px-2 py-[2px] text-xs font-semibold text-med-text">Şüpheli</span>
+            </span>
+          )}
           {props.ignored && <Tag tone="plain">Yok sayıldı</Tag>}
           <span className="font-mono text-[13px] text-mid" title={f.file}>
             {fileName(f.file)}:{f.line}
@@ -232,11 +256,21 @@ function FindingCard(props: FindingCardProps) {
             >
               <Icon name="thumbDown" size={17} strokeWidth={1.9} />
             </button>
-            <button type="button" onClick={props.onIgnore} className={textBtn} title="Bilerek yaptıysan bu uyarıyı listeden çıkar">
-              Yok say
-            </button>
+            {props.onIgnore && (
+              <button type="button" onClick={props.onIgnore} className={textBtn} title="Bilerek yaptıysan bu uyarıyı listeden çıkar">
+                Yok say
+              </button>
+            )}
           </>
         )}
+        {!hasFix(f) ? (
+          <Link
+            to={`/analyses/${analysisId}/fix/${f.id}`}
+            className="ml-1 flex h-10 items-center rounded-[10px] px-2 text-[13px] text-muted underline-offset-2 hover:text-ink"
+          >
+            Düzeltme önerisi yok
+          </Link>
+        ) : (
         <Link
           to={`/analyses/${analysisId}/fix/${f.id}`}
           className="ml-1 flex h-10 items-center gap-1.5 rounded-[10px] bg-brand px-3.5 text-[13px] font-semibold text-white no-underline hover:bg-brand-hover hover:text-white"
@@ -244,6 +278,7 @@ function FindingCard(props: FindingCardProps) {
           Düzeltmeyi gör
           <Icon name="arrowRight" size={14} strokeWidth={2.2} />
         </Link>
+        )}
       </div>
     </article>
   )

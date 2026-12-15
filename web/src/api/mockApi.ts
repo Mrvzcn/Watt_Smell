@@ -129,7 +129,7 @@ export function createMockApi(): WattSmellApi {
     },
 
     async applyFix(analysisId, findingId) {
-      findingOf(analysisId, findingId)
+      if (!findingOf(analysisId, findingId).fix) throw new ApiError('Bu uyarı için düzeltme önerisi yok.', 400)
       await wait(LATENCY)
       applied.add(`${analysisId}/${findingId}`)
     },
@@ -141,6 +141,7 @@ export function createMockApi(): WattSmellApi {
 
     async downloadFixedFile(analysisId, findingId) {
       const f = findingOf(analysisId, findingId)
+      if (f.after === null) throw new ApiError('Bu uyarı için düzeltme önerisi yok.', 404)
       // Gerçek sunucu tüm dosyayı döndürecek; örnek veride yalnızca düzeltilmiş parça var.
       return { blob: new Blob([f.after + '\n'], { type: 'text/plain;charset=utf-8' }), filename: fileName(f.file) }
     },

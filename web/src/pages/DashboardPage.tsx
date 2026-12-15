@@ -22,7 +22,7 @@ export function DashboardPage() {
     return q ? rows.filter((r) => r.projectName.toLocaleLowerCase('tr-TR').includes(q)) : rows
   }, [dash.data, query])
 
-  const last = meas.data?.results.find((m) => m.smell === 'Sensor') ?? meas.data?.results[0]
+  const last = meas.data?.results.find((m) => m.smell === 'sensor') ?? meas.data?.results[0]
 
   return (
     <>

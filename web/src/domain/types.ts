@@ -1,38 +1,60 @@
 /**
- * Motor ile site arasındaki ortak veri biçimi (Görev 8).
- * Kaynak: docs/sample-result.json. Alan eklemek veya değiştirmek için ekipte anlaşın.
+ * Motor ile site arasındaki ortak veri biçimi, sürüm 1.0.
+ * Kesin tanım: docs/veri-bicimi.md ve docs/result.schema.json. Örnek: docs/sample-result.json.
+ * Biçim yalnızca PR ile ve K1 + K2 onayıyla değişir; schema_version artırılır.
  */
-export type SmellKind = 'WakeLock' | 'Location' | 'Sensor'
-/**
- * `suspicious`: kesin hata değil, bilinçli kullanım olabilir (navigasyon, adım sayar gibi).
- * Site bunları "Şüpheli" diye gösterir ve geliştiricinin yok saymasına izin verir.
- */
-export type Severity = 'high' | 'medium' | 'suspicious'
+export type SmellKind = 'wakelock' | 'location' | 'sensor'
+export type Severity = 'high' | 'medium' | 'low'
+/** `suspicious`: bilinçli olabilecek kullanım (navigasyon, adım sayar). Sitede "Şüpheli" etiketi ve "yok say" seçeneği. */
+export type FindingStatus = 'confirmed' | 'suspicious'
+export type Language = 'java' | 'kotlin'
+
+/** Düzeltme uygulanınca `after` ile değiştirilecek satırlar (1'den başlar) */
+export interface FixRange {
+  start_line: number
+  end_line: number
+}
 
 export interface Finding {
+  /** "f1", "f2"… analiz içinde sıra numarası */
   id: string
   smell: SmellKind
+  /** Bulguyu üreten kural sınıfı, örn. WakeLockNotReleased */
+  rule_id: string
   severity: Severity
-  /** Proje köküne göre dosya yolu */
+  status: FindingStatus
+  /** Proje köküne göre yol, / ile ayrılır */
   file: string
-  /** Uyarının işaret ettiği satır (1'den başlar) */
+  language: Language
+  /** Sorunun başladığı satır (1'den başlar) */
   line: number
+  /** Sorunun bittiği satır (≥ line) */
+  end_line: number
   message: string
-  /** Düzeltmeden önceki kod parçası (satırlar \n ile ayrılır) */
+  /** Sorunlu kod. Düzeltme varsa fix aralığının, yoksa line–end_line aralığının satırları. */
   before: string
-  /** Önerilen düzeltilmiş kod parçası */
-  after: string
+  /** Önerilen kod; düzeltme yoksa null (fix de null olur) */
+  after: string | null
+  fix: FixRange | null
+}
+
+export interface AnalysisError {
+  file: string
+  message: string
 }
 
 export interface AnalysisResult {
+  schema_version: '1.0'
   analysis_id: string
   project: string
-  /** ISO 8601 */
+  /** ISO 8601, saat dilimiyle */
   created_at: string
+  engine_version: string
   files_scanned: number
-  /** İsteğe bağlı öneri: analiz süresi. Motor üretirse ekranda gösterilir. */
-  duration_ms?: number
+  duration_ms: number
   findings: Finding[]
+  /** Okunamayan dosyalar */
+  errors: AnalysisError[]
 }
 
 export type Role = 'user' | 'admin'

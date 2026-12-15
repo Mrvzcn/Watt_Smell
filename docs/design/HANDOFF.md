@@ -54,27 +54,6 @@ Ekranlardaki sayılar örnek veridir.
 - `server/`: FastAPI, PostgreSQL, SQLAlchemy + Alembic, JWT ile giriş, şifreler hash'lenir, roller `user` / `admin`.
 - Site ilk aşamada `docs/sample-result.json` içindeki sahte veriyle çalışır; analiz motoru sonra bağlanır.
 
-## Ortak analiz sonucu biçimi (öneri)
+## Ortak analiz sonucu biçimi
 
-```json
-{
-  "analysis_id": "a_123",
-  "project": "FitTracker",
-  "created_at": "2026-12-14T23:12:00+03:00",
-  "files_scanned": 84,
-  "findings": [
-    {
-      "id": "f_1",
-      "smell": "WakeLock",
-      "severity": "high",
-      "file": "app/src/main/java/com/ornek/SyncService.kt",
-      "line": 42,
-      "message": "wakeLock.acquire() çağrılıyor ama hiçbir yolda release() çağrılmıyor.",
-      "before": "wakeLock.acquire()\nsyncData()",
-      "after": "wakeLock.acquire(10 * 60 * 1000L)\ntry {\n    syncData()\n} finally {\n    if (wakeLock.isHeld) wakeLock.release()\n}"
-    }
-  ]
-}
-```
-
-`smell`: `WakeLock` | `Location` | `Sensor` (ekip belgesindeki adlar). `severity`: `high` | `medium` | `suspicious`. `suspicious` = kesin hata değil, bilinçli kullanım olabilir (navigasyon, adım sayar); site "Şüpheli" diye gösterir ve kullanıcı yok sayabilir. Yok sayma ve geri bildirim `finding.id`'ye bağlanır, motorun JSON'una girmez.
+Kesinleşti (sürüm 1.0): [`docs/veri-bicimi.md`](../veri-bicimi.md), şema [`docs/result.schema.json`](../result.schema.json), örnek [`docs/sample-result.json`](../sample-result.json). Bu bölümdeki eski öneri onun yerini aldı.

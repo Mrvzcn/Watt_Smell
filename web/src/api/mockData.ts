@@ -14,7 +14,7 @@ import type {
   Project,
 } from '@/domain/types'
 
-export const sampleResult = sample as AnalysisResult
+export const sampleResult = sample as unknown as AnalysisResult
 
 export const projects: Project[] = [
   {
@@ -24,10 +24,10 @@ export const projects: Project[] = [
     kind: 'github',
     languages: ['Kotlin', 'Android 14'],
     analysisCount: 6,
-    openSmells: 8,
+    openSmells: 6,
     status: 'done',
     lastAnalysisAt: '2026-12-14T23:12:00+03:00',
-    latestAnalysisId: 'a_123',
+    latestAnalysisId: 'a_20261214_2312',
   },
   {
     id: 'p_sensordemo',
@@ -80,7 +80,7 @@ export const projects: Project[] = [
 ]
 
 export const recentAnalyses: AnalysisSummary[] = [
-  { id: 'a_123', projectName: 'FitTracker', source: 'github', createdAt: '2026-12-14T23:12:00+03:00', smellCount: 8, status: 'done' },
+  { id: 'a_20261214_2312', projectName: 'FitTracker', source: 'github', createdAt: '2026-12-14T23:12:00+03:00', smellCount: 6, status: 'done' },
   { id: 'a_122', projectName: 'KonumNotlari', source: 'zip', createdAt: '2026-12-14T22:50:00+03:00', smellCount: null, status: 'running' },
   { id: 'a_121', projectName: 'SensorDemo', source: 'github', createdAt: '2026-12-12T16:40:00+03:00', smellCount: 3, status: 'done' },
   { id: 'a_118', projectName: 'WakeLockOrnek', source: 'zip', createdAt: '2026-12-10T11:05:00+03:00', smellCount: 2, status: 'done' },
@@ -98,9 +98,9 @@ export const dashboard: Dashboard = {
     feedbackCount: 212,
   },
   distribution: [
-    { smell: 'WakeLock', count: 64 },
-    { smell: 'Location', count: 51 },
-    { smell: 'Sensor', count: 31 },
+    { smell: 'wakelock', count: 64 },
+    { smell: 'location', count: 51 },
+    { smell: 'sensor', count: 31 },
   ],
   recent: recentAnalyses,
 }
@@ -108,7 +108,7 @@ export const dashboard: Dashboard = {
 /** Proje adına göre sürüm geçmişi (en yeni önce) */
 export const history: Record<string, AnalysisSummary[]> = {
   FitTracker: [
-    { id: 'a_123', projectName: 'FitTracker', version: 'v1.3', source: 'github', sourceLabel: 'GitHub · main', createdAt: '2026-12-14T23:12:00+03:00', smellCount: 3, fixedCount: 4, status: 'done' },
+    { id: 'a_20261214_2312', projectName: 'FitTracker', version: 'v1.3', source: 'github', sourceLabel: 'GitHub · main', createdAt: '2026-12-14T23:12:00+03:00', smellCount: 3, fixedCount: 4, status: 'done' },
     { id: 'a_116', projectName: 'FitTracker', version: 'v1.2', source: 'github', sourceLabel: 'GitHub · main', createdAt: '2026-12-11T18:40:00+03:00', smellCount: 7, fixedCount: 2, status: 'done' },
     { id: 'a_112', projectName: 'FitTracker', version: 'v1.1', source: 'zip', sourceLabel: 'Zip', createdAt: '2026-12-07T14:05:00+03:00', smellCount: 9, fixedCount: 3, status: 'done' },
     { id: 'a_108', projectName: 'FitTracker', version: 'v1.0', source: 'zip', sourceLabel: 'Zip', createdAt: '2026-12-02T10:22:00+03:00', smellCount: 12, fixedCount: null, status: 'done' },
@@ -132,9 +132,9 @@ export const measurementSetup: MeasurementSetup = {
 }
 
 export const measurements: MeasurementResult[] = [
-  { smell: 'WakeLock', smelly: [15.9, 17.2, 18.4, 19.6, 21.3], clean: [9.8, 10.6, 11.2, 11.9, 12.8], pValue: 0.0004, runsSmelly: 15, runsClean: 15 },
-  { smell: 'Location', smelly: [20.5, 22.8, 24.1, 25.3, 27.6], clean: [11.1, 12.2, 13.0, 13.9, 15.2], pValue: 0.0002, runsSmelly: 15, runsClean: 15 },
-  { smell: 'Sensor', smelly: [8.1, 9.0, 9.6, 10.3, 11.4], clean: [4.9, 5.5, 5.9, 6.4, 7.2], pValue: 0.002, runsSmelly: 15, runsClean: 15 },
+  { smell: 'wakelock', smelly: [15.9, 17.2, 18.4, 19.6, 21.3], clean: [9.8, 10.6, 11.2, 11.9, 12.8], pValue: 0.0004, runsSmelly: 15, runsClean: 15 },
+  { smell: 'location', smelly: [20.5, 22.8, 24.1, 25.3, 27.6], clean: [11.1, 12.2, 13.0, 13.9, 15.2], pValue: 0.0002, runsSmelly: 15, runsClean: 15 },
+  { smell: 'sensor', smelly: [8.1, 9.0, 9.6, 10.3, 11.4], clean: [4.9, 5.5, 5.9, 6.4, 7.2], pValue: 0.002, runsSmelly: 15, runsClean: 15 },
 ]
 
 export const adminUsers: AdminUser[] = [
@@ -148,9 +148,9 @@ export const adminUsers: AdminUser[] = [
 export const adminOverview: AdminOverview = {
   stats: { users: 24, analyses: 112, falsePositiveRate: 0.13, satisfaction: 4.3 },
   ruleAccuracy: [
-    { smell: 'WakeLock', accuracy: 0.91, votes: 98 },
-    { smell: 'Sensor', accuracy: 0.86, votes: 51 },
-    { smell: 'Location', accuracy: 0.84, votes: 63 },
+    { smell: 'wakelock', accuracy: 0.91, votes: 98 },
+    { smell: 'sensor', accuracy: 0.86, votes: 51 },
+    { smell: 'location', accuracy: 0.84, votes: 63 },
   ],
   comments: [
     { project: 'FitTracker', stars: 5, text: 'Önce/sonra görünümü çok net, düzeltmeyi direkt uyguladım.', at: 'Bugün' },

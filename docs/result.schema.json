@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wattsmell/wattsmell/docs/result.schema.json",
+  "title": "WattSmell analiz sonucu",
+  "description": "Analiz motorunun siteye gönderdiği sonuç. Sürüm 1.0. Ayrıntılar: docs/veri-bicimi.md",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "analysis_id",
+    "project",
+    "created_at",
+    "engine_version",
+    "files_scanned",
+    "duration_ms",
+    "findings",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "analysis_id": { "type": "string", "minLength": 1 },
+    "project": { "type": "string", "minLength": 1 },
+    "created_at": { "type": "string", "format": "date-time" },
+    "engine_version": { "type": "string", "minLength": 1 },
+    "files_scanned": { "type": "integer", "minimum": 0 },
+    "duration_ms": { "type": "integer", "minimum": 0 },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "errors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/error" }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "smell",
+        "rule_id",
+        "severity",
+        "status",
+        "file",
+        "language",
+        "line",
+        "end_line",
+        "message",
+        "before",
+        "after",
+        "fix"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^f[1-9][0-9]*$" },
+        "smell": { "enum": ["wakelock", "location", "sensor"] },
+        "rule_id": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+        "severity": { "enum": ["high", "medium", "low"] },
+        "status": { "enum": ["confirmed", "suspicious"] },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!/)(?!.*\\\\)(?!.*(^|/)\\.\\.(/|$)).+\\.(java|kt)$"
+        },
+        "language": { "enum": ["java", "kotlin"] },
+        "line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "message": { "type": "string", "minLength": 1 },
+        "before": { "type": "string", "minLength": 1 },
+        "after": { "type": ["string", "null"] },
+        "fix": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["start_line", "end_line"],
+              "properties": {
+                "start_line": { "type": "integer", "minimum": 1 },
+                "end_line": { "type": "integer", "minimum": 1 }
+              }
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "fix": { "type": "null" } } },
+          "then": { "properties": { "after": { "type": "null" } } },
+          "else": { "properties": { "after": { "type": "string", "minLength": 1 } } }
+        },
+        {
+          "if": { "properties": { "language": { "const": "java" } } },
+          "then": { "properties": { "file": { "pattern": "\\.java$" } } },
+          "else": { "properties": { "file": { "pattern": "\\.kt$" } } }
+        }
+      ]
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "message"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

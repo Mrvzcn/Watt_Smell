@@ -1,22 +1,26 @@
-import { SMELLS } from '@/domain/smells'
-import type { Finding } from '@/domain/types'
+import type { Finding, FixRange } from '@/domain/types'
 import { splitLines } from './diff'
 
-/**
- * `before` parçasında uyarının işaret ettiği satırın sırası.
- * Parça bağlam satırları içerebilir; kaynağı açan çağrının (acquire, registerListener…)
- * geçtiği ilk satır esas alınır, bulunamazsa ilk satır.
- */
-export function flaggedIndex(finding: Finding): number {
-  const lines = splitLines(finding.before)
-  const openers = SMELLS[finding.smell].openers
-  const idx = lines.findIndex((l) => openers.some((o) => l.includes(o)))
-  return idx === -1 ? 0 : idx
+/** Düzeltme önerisi olan bulgu: `after` ve `fix` ikisi birlikte doludur. */
+export type FixableFinding = Finding & { after: string; fix: FixRange }
+
+export function hasFix(finding: Finding): finding is FixableFinding {
+  return finding.fix !== null && finding.after !== null
 }
 
-/** `before` parçasının ilk satırının dosyadaki numarası */
+/**
+ * `before` parçasının ilk satırının dosyadaki numarası.
+ * Düzeltme varsa `before` = fix aralığının satırları, yoksa line–end_line (docs/veri-bicimi.md).
+ */
 export function snippetStartLine(finding: Finding): number {
-  return Math.max(1, finding.line - flaggedIndex(finding))
+  return finding.fix?.start_line ?? finding.line
+}
+
+/** `before` parçasında uyarının başladığı satırın sırası (0'dan) */
+export function flaggedIndex(finding: Finding): number {
+  const lines = splitLines(finding.before)
+  const idx = finding.line - snippetStartLine(finding)
+  return Math.min(Math.max(idx, 0), lines.length - 1)
 }
 
 /** Sonuç kartında gösterilen tek satırlık kod */

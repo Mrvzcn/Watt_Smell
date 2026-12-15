@@ -10,7 +10,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { cx } from '@/lib/cx'
 import { lineDiff, type DiffLine } from '@/lib/diff'
 import { downloadBlob } from '@/lib/download'
-import { fileName, snippetStartLine } from '@/lib/findings'
+import { fileName, hasFix, snippetStartLine, type FixableFinding } from '@/lib/findings'
 
 export function FixPage() {
   const { id = '', findingId = '' } = useParams()
@@ -20,10 +20,11 @@ export function FixPage() {
   if (loading || !data) return <LoadingState label="Düzeltme yükleniyor…" />
   const finding = data.findings.find((f) => f.id === findingId)
   if (!finding) return <ErrorState error={new Error('Bu analizde böyle bir uyarı yok.')} />
+  if (!hasFix(finding)) return <NoFix result={data} finding={finding} />
   return <Fix key={finding.id} result={data} finding={finding} />
 }
 
-function Fix({ result, finding }: { result: AnalysisResult; finding: Finding }) {
+function Fix({ result, finding }: { result: AnalysisResult; finding: FixableFinding }) {
   const navigate = useNavigate()
   const notify = useToast()
   const [applied, setApplied] = useState(false)
@@ -35,9 +36,10 @@ function Fix({ result, finding }: { result: AnalysisResult; finding: Finding }) 
   const addCount = diff.after.filter((l) => l.kind === 'add').length
 
   // Sekmeler: analizde bulunan koku türleri; seçince o türün ilk uyarısına gider.
-  const kinds = SMELL_ORDER.filter((s) => result.findings.some((f) => f.smell === s))
+  const fixable = result.findings.filter(hasFix)
+  const kinds = SMELL_ORDER.filter((s) => fixable.some((f) => f.smell === s))
   const pickKind = (s: SmellKind) => {
-    const first = result.findings.find((f) => f.smell === s)
+    const first = fixable.find((f) => f.smell === s)
     if (first) navigate(`/analyses/${result.analysis_id}/fix/${first.id}`)
   }
 
@@ -92,7 +94,7 @@ function Fix({ result, finding }: { result: AnalysisResult; finding: Finding }) 
           </span>
           <span className="rounded-md bg-high-bg px-2 py-[3px] text-xs font-semibold text-high-text">−{delCount}</span>
           <span className="rounded-md bg-brand-soft px-2 py-[3px] text-xs font-semibold text-brand-hover">+{addCount}</span>
-          <span className="ml-auto text-[13px] text-muted">Kural: {SMELLS[finding.smell].rule}</span>
+          <span className="ml-auto text-[13px] text-muted">Kural: {finding.rule_id}</span>
         </div>
         <div className="flex flex-wrap">
           <CodePane title="ÖNCE" tone="before" lines={diff.before} start={start} />
@@ -172,5 +174,43 @@ function CodePane({ title, tone, lines, start }: { title: string; tone: 'before'
         })}
       </div>
     </div>
+  )
+}
+
+/** Motor bu uyarı için düzeltme üretmediyse (after ve fix null) */
+function NoFix({ result, finding }: { result: AnalysisResult; finding: Finding }) {
+  const start = snippetStartLine(finding)
+  const lines: DiffLine[] = finding.before.split('\n').map((text) => ({ kind: 'same', text }))
+  return (
+    <>
+      <PageHeader
+        breadcrumb={
+          <>
+            <Link to={`/analyses/${result.analysis_id}`} className="text-muted no-underline hover:text-ink">
+              Analiz Sonuçları
+            </Link>{' '}
+            / Düzeltme
+          </>
+        }
+        title="Otomatik Düzeltme"
+        description={<span className="text-sm">Bu uyarı için otomatik düzeltme önerisi yok; kodu elle incelemen gerekiyor.</span>}
+      />
+      <Card className="fu-quick d1 flex flex-col overflow-hidden">
+        <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
+          <Icon name="file" color="#33403A" />
+          <span className="font-mono text-sm font-medium" title={finding.file}>
+            {fileName(finding.file)}
+          </span>
+          <span className="ml-auto text-[13px] text-muted">Kural: {finding.rule_id}</span>
+        </div>
+        <div className="flex flex-wrap">
+          <CodePane title="KOD" tone="before" lines={lines} start={start} />
+        </div>
+      </Card>
+      <Card className="flex flex-col gap-2.5 p-5">
+        <h2 className="m-0 text-base font-semibold">Düzeltme önerisi yok</h2>
+        <p className="m-0 text-sm leading-relaxed text-mid">{finding.message}</p>
+      </Card>
+    </>
   )
 }
