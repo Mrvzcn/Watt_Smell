@@ -1,0 +1,88 @@
+{
+  "analysis_id": "a_123",
+  "project": "FitTracker",
+  "created_at": "2026-12-14T23:12:00+03:00",
+  "files_scanned": 84,
+  "findings": [
+    {
+      "id": "f_1",
+      "smell": "WakeLock",
+      "severity": "high",
+      "file": "app/src/main/java/com/ornek/fittracker/SyncService.kt",
+      "line": 42,
+      "message": "wakeLock.acquire() çağrılıyor ama hiçbir yolda release() çağrılmıyor.",
+      "before": "fun syncNow() {\n    wakeLock = pm.newWakeLock(PARTIAL_WAKE_LOCK, \"app:sync\")\n    wakeLock.acquire()\n    syncData()\n}",
+      "after": "fun syncNow() {\n    wakeLock = pm.newWakeLock(PARTIAL_WAKE_LOCK, \"app:sync\")\n    wakeLock.acquire(10 * 60 * 1000L)\n    try {\n        syncData()\n    } finally {\n        if (wakeLock.isHeld) wakeLock.release()\n    }\n}"
+    },
+    {
+      "id": "f_2",
+      "smell": "WakeLock",
+      "severity": "medium",
+      "file": "app/src/main/java/com/ornek/fittracker/DownloadWorker.java",
+      "line": 88,
+      "message": "release() yalnızca başarılı yolda çağrılıyor; hata olursa kilit açık kalıyor.",
+      "before": "public void run() {\n    lock.acquire();\n    download(url);\n    lock.release();\n}",
+      "after": "public void run() {\n    lock.acquire(10 * 60 * 1000L);\n    try {\n        download(url);\n    } finally {\n        if (lock.isHeld()) lock.release();\n    }\n}"
+    },
+    {
+      "id": "f_3",
+      "smell": "Location",
+      "severity": "high",
+      "file": "app/src/main/java/com/ornek/fittracker/TrackingService.kt",
+      "line": 57,
+      "message": "requestLocationUpdates() var, removeLocationUpdates() yok.",
+      "before": "override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {\n    client.requestLocationUpdates(req, callback, looper)\n    return START_STICKY\n}",
+      "after": "override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {\n    client.requestLocationUpdates(req, callback, looper)\n    return START_STICKY\n}\n\noverride fun onDestroy() {\n    client.removeLocationUpdates(callback)\n    super.onDestroy()\n}"
+    },
+    {
+      "id": "f_4",
+      "smell": "Location",
+      "severity": "medium",
+      "file": "app/src/main/java/com/ornek/fittracker/MapFragment.kt",
+      "line": 73,
+      "message": "Konum güncellemeleri onPause() içinde durdurulmuyor.",
+      "before": "override fun onResume() {\n    super.onResume()\n    locationManager.requestLocationUpdates(GPS, 1000L, 0f, this)\n}",
+      "after": "override fun onResume() {\n    super.onResume()\n    locationManager.requestLocationUpdates(GPS, 1000L, 0f, this)\n}\n\noverride fun onPause() {\n    locationManager.removeUpdates(this)\n    super.onPause()\n}"
+    },
+    {
+      "id": "f_5",
+      "smell": "Sensor",
+      "severity": "high",
+      "file": "app/src/main/java/com/ornek/fittracker/StepCounter.kt",
+      "line": 29,
+      "message": "registerListener() var, unregisterListener() yok.",
+      "before": "override fun onResume() {\n    super.onResume()\n    sensorManager.registerListener(this, step, SENSOR_DELAY_FASTEST)\n}",
+      "after": "override fun onResume() {\n    super.onResume()\n    sensorManager.registerListener(this, step, SENSOR_DELAY_FASTEST)\n}\n\noverride fun onPause() {\n    sensorManager.unregisterListener(this)\n    super.onPause()\n}"
+    },
+    {
+      "id": "f_6",
+      "smell": "Sensor",
+      "severity": "medium",
+      "file": "app/src/main/java/com/ornek/fittracker/ShakeDetector.java",
+      "line": 44,
+      "message": "Dinleyici onResume() içinde kaydediliyor, onPause() içinde kaldırılmıyor.",
+      "before": "@Override\nprotected void onResume() {\n    super.onResume();\n    sm.registerListener(this, accel, SensorManager.SENSOR_DELAY_UI);\n}",
+      "after": "@Override\nprotected void onResume() {\n    super.onResume();\n    sm.registerListener(this, accel, SensorManager.SENSOR_DELAY_UI);\n}\n\n@Override\nprotected void onPause() {\n    sm.unregisterListener(this);\n    super.onPause();\n}"
+    },
+    {
+      "id": "f_7",
+      "smell": "WakeLock",
+      "severity": "medium",
+      "file": "app/src/main/java/com/ornek/fittracker/PlayerActivity.kt",
+      "line": 131,
+      "message": "acquire() zaman aşımı verilmeden çağrılıyor.",
+      "before": "private fun startPlayback() {\n    screenLock.acquire()\n    player.play()\n}",
+      "after": "private fun startPlayback() {\n    screenLock.acquire(30 * 60 * 1000L)\n    player.play()\n}"
+    },
+    {
+      "id": "f_8",
+      "smell": "Location",
+      "severity": "suspicious",
+      "file": "app/src/main/java/com/ornek/fittracker/RouteRecorderService.kt",
+      "line": 36,
+      "message": "Ön plan servisinde konum takibi açık kalıyor. Koşu rotası kaydı için bilinçli olabilir; değilse servis kapanırken durdurulmalı.",
+      "before": "override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {\n    startForeground(NOTIF_ID, notification)\n    client.requestLocationUpdates(req, callback, looper)\n    return START_STICKY\n}",
+      "after": "override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {\n    startForeground(NOTIF_ID, notification)\n    client.requestLocationUpdates(req, callback, looper)\n    return START_STICKY\n}\n\noverride fun onDestroy() {\n    client.removeLocationUpdates(callback)\n    super.onDestroy()\n}"
+    }
+  ]
+}

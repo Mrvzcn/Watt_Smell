@@ -1,0 +1,548 @@
+@import 'tailwindcss';
+
+/*
+ * WattSmell tasarım dili. Değerler docs/design/HANDOFF.md ve *.dc.html dosyalarından
+ * birebir alınmıştır. Yeni ekranlar bu belirteçleri (token) kullanmalıdır.
+ */
+@theme {
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Zemin ve yüzeyler */
+  --color-canvas: #f4f6f3;
+  --color-card: #ffffff;
+  --color-line: #e3e8e2;
+  --color-line-strong: #c5d2c7;
+  --color-field: #d5dcd4;
+  --color-divider: #eef1ed;
+  --color-subtle: #f6f8f5;
+  --color-tab: #e8ece7;
+
+  /* Metin */
+  --color-ink: #0f1a14;
+  --color-mid: #33403a;
+  --color-muted: #5b6660;
+  --color-faint: #8c9a91;
+  --color-star-off: #a9b4ad;
+
+  /* Ana yeşil */
+  --color-brand: #0f7a4a;
+  --color-brand-hover: #0a5c37;
+  --color-brand-soft: #e3f4ea;
+  --color-brand-tint: #f0f8f3;
+  --color-brand-wash: #eef8f2;
+  --color-brand-border: #bfdccb;
+  --color-brand-mid: #3e9c6d;
+  --color-brand-light: #8cc9a6;
+  --color-brand-disabled: #9dbfac;
+
+  /* Koyu panel ve vurgu */
+  --color-lime: #b8f04a;
+  --color-panel: #0f1a14;
+  --color-panel-2: #17261d;
+  --color-panel-line: #24372c;
+  --color-panel-active: #1f3a2a;
+  --color-panel-avatar: #2c4a38;
+  --color-panel-text: #c9d3cc;
+  --color-panel-muted: #9aa89f;
+  --color-panel-label: #8c9a91;
+  --color-splash: #0a120e;
+  --color-splash-track: #1c2b22;
+
+  /* Uyarı: yüksek */
+  --color-high: #d9480f;
+  --color-high-strong: #b83e0c;
+  --color-high-text: #9a2f05;
+  --color-high-bg: #fde7dc;
+  --color-high-wash: #fdf3ee;
+  --color-high-glow: #ffb08a;
+
+  /* Uyarı: orta */
+  --color-med: #e8a33d;
+  --color-med-dot: #d98200;
+  --color-med-text: #7a4a00;
+  --color-med-bg: #fff1d6;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a {
+    color: var(--color-brand);
+  }
+  a:hover {
+    color: var(--color-brand-hover);
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Form alanı (.in) */
+  .field {
+    width: 100%;
+    box-sizing: border-box;
+    height: 46px;
+    border: 1px solid var(--color-field);
+    border-radius: 12px;
+    padding: 0 14px;
+    font: inherit;
+    font-size: 15px;
+    color: var(--color-ink);
+    background: #fff;
+    outline: none;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  .field:focus {
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 4px rgba(15, 122, 74, 0.14);
+  }
+  .field[aria-invalid='true'] {
+    border-color: var(--color-high);
+  }
+
+  /* Tablolar (.t) */
+  .data-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: clip;
+    width: 100%;
+  }
+  .data-table th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-muted);
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .data-table td,
+  .data-table tbody th {
+    font-size: 14px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--color-divider);
+    color: inherit;
+    text-align: left;
+  }
+  .data-table.compact td,
+  .data-table.compact tbody th {
+    padding: 12px 16px;
+  }
+  .data-table tbody tr:last-child td,
+  .data-table tbody tr:last-child th {
+    border-bottom: none;
+  }
+  .data-table.hoverable tbody tr {
+    transition: background 0.15s;
+  }
+  .data-table.hoverable tbody tr:hover {
+    background: #f6f8f5;
+  }
+
+  /* Ana içerik arka planı: gren + kayan ızgara/nokta + süzülen yeşil ışık */
+  .bgfx {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-image: url(/grain.png);
+    background-size: 180px;
+  }
+  .bgfx::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(15, 122, 74, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15, 122, 74, 0.07) 1px, transparent 1px),
+      radial-gradient(rgba(15, 26, 20, 0.12) 1.2px, transparent 1.6px);
+    background-size:
+      40px 40px,
+      40px 40px,
+      20px 20px;
+    -webkit-mask-image: radial-gradient(ellipse 85% 65% at 80% 0%, #000 10%, transparent 78%);
+    mask-image: radial-gradient(ellipse 85% 65% at 80% 0%, #000 10%, transparent 78%);
+    animation: pan 40s linear infinite;
+  }
+  .bgfx::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    top: -240px;
+    right: -180px;
+    width: 760px;
+    height: 760px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(184, 240, 74, 0.3), rgba(15, 122, 74, 0.1) 40%, transparent 68%);
+    animation: drift 22s ease-in-out infinite alternate;
+  }
+
+  /* Giriş ekranı koyu paneli */
+  .bgdark {
+    isolation: isolate;
+  }
+  .bgdark::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: url(/grain.png), radial-gradient(rgba(184, 240, 74, 0.22) 1.2px, transparent 1.7px);
+    background-size:
+      180px,
+      24px 24px;
+    -webkit-mask-image: linear-gradient(160deg, #000 0%, rgba(0, 0, 0, 0.35) 75%);
+    mask-image: linear-gradient(160deg, #000 0%, rgba(0, 0, 0, 0.35) 75%);
+  }
+  .bgdark::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    bottom: -280px;
+    left: -220px;
+    width: 720px;
+    height: 720px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(184, 240, 74, 0.22), transparent 65%);
+    animation: drift 20s ease-in-out infinite alternate;
+  }
+  .particle {
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    background: var(--color-lime);
+    pointer-events: none;
+    animation: float linear infinite;
+  }
+
+  /* Açılış ekranı */
+  .splash-word {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(64px, 11vw, 168px);
+    line-height: 1;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+  .splash-dots {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(184, 240, 74, 0.14) 1.2px, transparent 1.7px);
+    background-size: 26px 26px;
+    -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000, transparent 80%);
+    mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, #000, transparent 80%);
+  }
+}
+
+/* ---------- Animasyonlar ---------- */
+@keyframes fu {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes gx {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes gy {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes gy-fade {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop-sm {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 40;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes charge {
+  0% {
+    width: 18%;
+  }
+  60% {
+    width: 86%;
+  }
+  100% {
+    width: 86%;
+  }
+}
+@keyframes scan {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(168px);
+  }
+}
+@keyframes line-glow {
+  0%,
+  100% {
+    background: rgba(217, 72, 15, 0.18);
+  }
+  50% {
+    background: rgba(217, 72, 15, 0.38);
+  }
+}
+@keyframes float {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-460px);
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(-240px, 180px) scale(1.15);
+  }
+}
+@keyframes pan {
+  to {
+    background-position:
+      40px 40px,
+      40px 40px,
+      20px 20px;
+  }
+}
+
+@utility fu {
+  animation: fu 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility fu-quick {
+  animation: fu 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility d1 {
+  animation-delay: 0.08s;
+}
+@utility d2 {
+  animation-delay: 0.16s;
+}
+@utility d3 {
+  animation-delay: 0.24s;
+}
+@utility d4 {
+  animation-delay: 0.32s;
+}
+@utility d5 {
+  animation-delay: 0.4s;
+}
+@utility d6 {
+  animation-delay: 0.48s;
+}
+@utility grow-x {
+  transform-origin: left;
+  animation: gx 1s 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility grow-y {
+  transform-origin: bottom;
+  animation: gy 0.9s 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility grow-y-fade {
+  transform-origin: bottom;
+  animation: gy-fade 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility pulse-dot {
+  animation: pulse-dot 1.4s ease-in-out infinite;
+}
+@utility spinner {
+  animation: spin 0.9s linear infinite;
+}
+@utility bob {
+  animation: bob 2.4s ease-in-out infinite;
+}
+@utility pop {
+  animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@utility pop-sm {
+  animation: pop-sm 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@utility fade-in {
+  animation: fade 0.25s both;
+}
+@utility draw {
+  stroke-dasharray: 40;
+  animation: draw 0.5s 0.15s ease-out both;
+}
+@utility slide-in {
+  animation: slide 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility charge {
+  animation: charge 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+}
+@utility scan {
+  animation: scan 2.6s linear infinite alternate;
+}
+@utility line-glow {
+  animation: line-glow 1.6s ease-in-out infinite;
+}
+
+/* Kartlar: hover'da 3px yükselme */
+@utility lift {
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    border-color 0.2s;
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 28px rgba(15, 26, 20, 0.08);
+  }
+}
+@utility lift-border {
+  &:hover {
+    border-color: var(--color-line-strong);
+  }
+}
+/* Uyarı kartları: yükselmeden gölge */
+@utility hover-shadow {
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+  &:hover {
+    box-shadow: 0 8px 24px rgba(15, 26, 20, 0.07);
+    border-color: var(--color-line-strong);
+  }
+}
+@utility press {
+  transition:
+    transform 0.15s,
+    background 0.2s,
+    border-color 0.2s;
+  &:hover {
+    transform: scale(1.06);
+  }
+}
+@utility drop-zone {
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+  &:hover {
+    border-color: var(--color-brand);
+    background: var(--color-brand-tint);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

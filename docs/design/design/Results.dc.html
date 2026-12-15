@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Analiz sonuçları</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6F3}
+a{color:#0F7A4A}a:hover{color:#0A5C37}
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.92) translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes draw{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+.fu{animation:fu .5s cubic-bezier(.2,.7,.2,1) both}
+.pop{animation:pop .35s cubic-bezier(.2,.9,.3,1.2) both}.fade{animation:fade .25s both}
+.draw{stroke-dasharray:40;animation:draw .5s .15s ease-out both}
+.lift{transition:box-shadow .2s,border-color .2s}.lift:hover{box-shadow:0 8px 24px rgba(15,26,20,.07);border-color:#C5D2C7}
+.fb{transition:transform .15s,background .2s,border-color .2s}.fb:hover{transform:scale(1.06)}
+.bgfx{position:relative;isolation:isolate;overflow:hidden;background-image:url(/_blob/7a73e292be5a0ced030957eb104ca039);background-size:180px}
+.bgfx::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(15,122,74,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(15,122,74,.07) 1px,transparent 1px),radial-gradient(rgba(15,26,20,.12) 1.2px,transparent 1.6px);background-size:40px 40px,40px 40px,20px 20px;-webkit-mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);animation:pan 40s linear infinite}
+.bgfx::after{content:"";position:absolute;z-index:-1;pointer-events:none;top:-240px;right:-180px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(184,240,74,.30),rgba(15,122,74,.10) 40%,transparent 68%);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-240px,180px) scale(1.15)}}
+@keyframes pan{to{background-position:40px 40px,40px 40px,20px 20px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6F3; font-family: Inter, system-ui, sans-serif; color: #0F1A14">
+  <div style="flex: 1 1 248px; background: #0F1A14; display: flex; flex-direction: column">
+    <dc-import name="Sidebar" active="results" hint-size="100%,1000px"></dc-import>
+  </div>
+  <main class="bgfx" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 36px 40px 48px; display: flex; flex-direction: column; gap: 22px">
+    <div class="fu" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 13px; color: #5B6660"><a href="Projects.dc.html" style="color: #5B6660; text-decoration: none">Projelerim</a> / FitTracker</span>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Analiz Sonuçları</h1>
+        <p style="margin: 0; font-size: 14px; color: #5B6660">14 Ara 2026, 23:12 · 84 dosya tarandı · 1,8 sn</p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <a href="History.dc.html" style="height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #D5DCD4; background: #FFFFFF; color: #0F1A14; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; text-decoration: none">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"></path></svg>
+          PDF rapor
+        </a>
+        <button type="button" onClick="{{openModal}}" style="height: 44px; padding: 0 16px; border-radius: 12px; border: none; background: #0F1A14; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; cursor: pointer">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B8F04A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"></path></svg>
+          Analizi değerlendir
+        </button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+        <button type="button" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}} <span style="{{f.countStyle}}">{{f.count}}</span></button>
+      </sc-for>
+      <span style="margin-left: auto; font-size: 13px; color: #5B6660">{{fbSummary}}</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <sc-for list="{{findings}}" as="x" hint-placeholder-count="5">
+        <article class="fu lift" style="background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
+          <span style="{{x.sevDot}}"></span>
+          <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+              <span style="font-size: 12px; font-weight: 600; color: #0A5C37; background: #E3F4EA; padding: 3px 8px; border-radius: 6px">{{x.type}}</span>
+              <span style="{{x.sevStyle}}">{{x.sev}}</span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #33403A">{{x.file}}:{{x.line}}</span>
+            </div>
+            <span style="font-size: 15px; font-weight: 500; line-height: 1.45">{{x.msg}}</span>
+            <code style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: #F6F8F5; border: 1px solid #EEF1ED; border-radius: 8px; padding: 8px 10px; color: #33403A; white-space: pre; overflow-x: auto"><span style="color: #8C9A91">{{x.line}}  </span>{{x.code}}</code>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+            <span style="font-size: 12px; color: #5B6660">Doğru mu?</span>
+            <button type="button" class="fb" aria-label="Uyarı doğru" aria-pressed="{{x.isUp}}" onClick="{{x.up}}" style="{{x.upStyle}}">
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7"></path></svg>
+            </button>
+            <button type="button" class="fb" aria-label="Yanlış uyarı" aria-pressed="{{x.isDown}}" onClick="{{x.down}}" style="{{x.downStyle}}">
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1zM17 14l-4 8a3 3 0 0 1-3-3v-4H4.5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 5.9 3H17"></path></svg>
+            </button>
+            <a href="Fix.dc.html" style="height: 40px; padding: 0 14px; border-radius: 10px; background: #0F7A4A; color: #FFFFFF; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; text-decoration: none; margin-left: 4px">Düzeltmeyi gör
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+            </a>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+
+    <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5B6660; max-width: 760px">Not: Kod, türleri çözmeden yapısal olarak okunur. Kaynak başka bir dosyada kapatılıyorsa uyarı yanlış olabilir; bu durumda yanlış olarak işaretle, geri bildirim aracın isabetini ölçmek için kullanılır.</p>
+  </main>
+
+  <sc-if value="{{modal}}" hint-placeholder-val="{{ false }}">
+    <div class="fade" style="position: absolute; inset: 0; background: rgba(15,26,20,.55); display: flex; align-items: flex-start; justify-content: center; padding: 140px 24px 24px; box-sizing: border-box; z-index: 10">
+      <div role="dialog" aria-modal="true" aria-labelledby="rate-title" class="pop" style="width: 100%; max-width: 460px; background: #FFFFFF; border-radius: 20px; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 24px 60px rgba(15,26,20,.25)">
+        <sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 20px">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <h2 id="rate-title" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">Bu analizden memnun kaldın mı?</h2>
+                <p style="margin: 0; font-size: 14px; color: #5B6660">Puanın, aracı geliştirmemize yardım ediyor.</p>
+              </div>
+              <button type="button" aria-label="Kapat" onClick="{{closeModal}}" style="width: 36px; height: 36px; flex: none; border: none; border-radius: 10px; background: #EEF1ED; cursor: pointer; display: flex; align-items: center; justify-content: center">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#33403A" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+              </button>
+            </div>
+            <div style="display: flex; gap: 8px; justify-content: center" role="radiogroup" aria-label="Puan">
+              <sc-for list="{{stars}}" as="s" hint-placeholder-count="5">
+                <button type="button" class="fb" role="radio" aria-checked="{{s.on}}" aria-label="{{s.label}}" onClick="{{s.pick}}" style="width: 48px; height: 48px; border: none; background: transparent; cursor: pointer; padding: 0">
+                  <svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="{{s.fill}}" stroke="{{s.stroke}}" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"></path></svg>
+                </button>
+              </sc-for>
+            </div>
+            <span style="text-align: center; font-size: 14px; font-weight: 600; color: #33403A; min-height: 20px">{{starText}}</span>
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600">Yorum (isteğe bağlı)
+              <textarea rows="3" placeholder="Neyi beğendin, ne eksikti?" style="box-sizing: border-box; width: 100%; border: 1px solid #D5DCD4; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; resize: vertical"></textarea>
+            </label>
+            <button type="button" onClick="{{send}}" style="{{sendStyle}}">Gönder</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px 0; text-align: center">
+            <span class="pop" style="width: 64px; height: 64px; border-radius: 50%; background: #0F7A4A; display: flex; align-items: center; justify-content: center">
+              <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="draw" d="M5 12l5 5L20 7"></path></svg>
+            </span>
+            <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">Teşekkürler!</h2>
+            <p style="margin: 0; font-size: 14px; color: #5B6660">Değerlendirmen kaydedildi.</p>
+            <button type="button" onClick="{{closeModal}}" style="height: 44px; padding: 0 22px; border: 1px solid #D5DCD4; border-radius: 12px; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Kapat</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { filter: 'all', fb: {}, modal: false, stars: 0, sent: false }; }
+  renderVals() {
+    const data = [
+      { id: 1, t: 'wl', type: 'WakeLock', sev: 'Yüksek', file: 'SyncService.kt', line: 42, msg: 'wakeLock.acquire() çağrılıyor ama hiçbir yolda release() çağrılmıyor.', code: 'wakeLock.acquire()' },
+      { id: 2, t: 'wl', type: 'WakeLock', sev: 'Orta', file: 'DownloadWorker.java', line: 88, msg: 'release() yalnızca başarılı yolda çağrılıyor; hata olursa kilit açık kalıyor.', code: 'lock.acquire(); download(url); lock.release();' },
+      { id: 3, t: 'loc', type: 'Konum', sev: 'Yüksek', file: 'TrackingService.kt', line: 57, msg: 'requestLocationUpdates() var, removeLocationUpdates() yok.', code: 'client.requestLocationUpdates(req, callback, looper)' },
+      { id: 4, t: 'loc', type: 'Konum', sev: 'Orta', file: 'MapFragment.kt', line: 73, msg: 'Konum güncellemeleri onPause() içinde durdurulmuyor.', code: 'locationManager.requestLocationUpdates(GPS, 1000L, 0f, this)' },
+      { id: 5, t: 'sen', type: 'Sensör', sev: 'Yüksek', file: 'StepCounter.kt', line: 29, msg: 'registerListener() var, unregisterListener() yok.', code: 'sensorManager.registerListener(this, step, SENSOR_DELAY_FASTEST)' },
+      { id: 6, t: 'sen', type: 'Sensör', sev: 'Orta', file: 'ShakeDetector.java', line: 44, msg: 'Dinleyici onResume() içinde kaydediliyor, onPause() içinde kaldırılmıyor.', code: 'sm.registerListener(this, accel, SensorManager.SENSOR_DELAY_UI);' },
+      { id: 7, t: 'wl', type: 'WakeLock', sev: 'Orta', file: 'PlayerActivity.kt', line: 131, msg: 'acquire() zaman aşımı verilmeden çağrılıyor.', code: 'screenLock.acquire()' }
+    ];
+    const f = this.state.filter;
+    const fb = this.state.fb;
+    const pill = 'height: 36px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all .2s;';
+    const filters = [['all', 'Tümü'], ['wl', 'WakeLock'], ['loc', 'Konum'], ['sen', 'Sensör']].map(([id, label]) => {
+      const on = id === f;
+      return {
+        label, count: id === 'all' ? data.length : data.filter((d) => d.t === id).length,
+        style: pill + (on ? ' background: #0F1A14; color: #FFFFFF; border: 1px solid #0F1A14;' : ' background: #FFFFFF; color: #33403A; border: 1px solid #E3E8E2;'),
+        countStyle: 'font-size: 11px; padding: 1px 7px; border-radius: 999px; ' + (on ? 'background: #B8F04A; color: #0F1A14;' : 'background: #EEF1ED; color: #33403A;'),
+        pick: () => this.setState({ filter: id })
+      };
+    });
+    const fbtn = 'width: 40px; height: 40px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center;';
+    const setFb = (id, v) => this.setState({ fb: { ...fb, [id]: fb[id] === v ? undefined : v } });
+    const findings = data.filter((d) => f === 'all' || d.t === f).map((d) => {
+      const high = d.sev === 'Yüksek';
+      return {
+        ...d,
+        isUp: fb[d.id] === 'up', isDown: fb[d.id] === 'down',
+        sevDot: 'width: 6px; align-self: stretch; border-radius: 3px; flex: none; background: ' + (high ? '#D9480F' : '#E8A33D') + ';',
+        sevStyle: 'font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; ' + (high ? 'color: #9A2F05; background: #FDE7DC;' : 'color: #7A4A00; background: #FFF1D6;'),
+        upStyle: fbtn + (fb[d.id] === 'up' ? ' background: #0F7A4A; color: #FFFFFF; border: 1px solid #0F7A4A;' : ' background: #FFFFFF; color: #33403A; border: 1px solid #D5DCD4;'),
+        downStyle: fbtn + (fb[d.id] === 'down' ? ' background: #B83E0C; color: #FFFFFF; border: 1px solid #B83E0C;' : ' background: #FFFFFF; color: #33403A; border: 1px solid #D5DCD4;'),
+        up: () => setFb(d.id, 'up'), down: () => setFb(d.id, 'down')
+      };
+    });
+    const given = Object.values(fb).filter(Boolean).length;
+    const texts = ['', 'Hiç memnun değilim', 'Pek memnun değilim', 'Fena değil', 'Memnunum', 'Çok memnunum'];
+    const n = this.state.stars;
+    return {
+      filters, findings,
+      fbSummary: given + ' / ' + data.length + ' uyarı değerlendirildi',
+      modal: this.state.modal, sent: this.state.sent, notSent: !this.state.sent,
+      openModal: () => this.setState({ modal: true, sent: false }),
+      closeModal: () => this.setState({ modal: false }),
+      stars: [1, 2, 3, 4, 5].map((i) => ({ on: i <= n, label: i + ' yıldız', fill: i <= n ? '#E8A33D' : 'none', stroke: i <= n ? '#E8A33D' : '#A9B4AD', pick: () => this.setState({ stars: i }) })),
+      starText: texts[n],
+      sendStyle: 'height: 48px; border: none; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; color: #FFFFFF; background: ' + (n ? '#0F7A4A' : '#9DBFAC') + ';',
+      send: () => { if (n) this.setState({ sent: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

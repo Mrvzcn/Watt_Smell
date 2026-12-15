@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Enerji ölçümleri</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6F3}
+a{color:#0F7A4A}a:hover{color:#0A5C37}
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes gy{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
+.fu{animation:fu .5s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.08s}.d2{animation-delay:.16s}
+.gy{transform-origin:bottom;animation:gy .8s cubic-bezier(.2,.7,.2,1) both}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
+.t th{font-size:12px;font-weight:600;color:#5B6660;text-align:left;padding:12px 16px;border-bottom:1px solid #E3E8E2}
+.t td{font-size:14px;padding:14px 16px;border-bottom:1px solid #EEF1ED}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+.bgfx{position:relative;isolation:isolate;overflow:hidden;background-image:url(/_blob/7a73e292be5a0ced030957eb104ca039);background-size:180px}
+.bgfx::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(15,122,74,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(15,122,74,.07) 1px,transparent 1px),radial-gradient(rgba(15,26,20,.12) 1.2px,transparent 1.6px);background-size:40px 40px,40px 40px,20px 20px;-webkit-mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);animation:pan 40s linear infinite}
+.bgfx::after{content:"";position:absolute;z-index:-1;pointer-events:none;top:-240px;right:-180px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(184,240,74,.30),rgba(15,122,74,.10) 40%,transparent 68%);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-240px,180px) scale(1.15)}}
+@keyframes pan{to{background-position:40px 40px,40px 40px,20px 20px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6F3; font-family: Inter, system-ui, sans-serif; color: #0F1A14">
+  <div style="flex: 1 1 248px; background: #0F1A14; display: flex; flex-direction: column">
+    <dc-import name="Sidebar" active="measure" hint-size="100%,1000px"></dc-import>
+  </div>
+  <main class="bgfx" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 36px 40px 48px; display: flex; flex-direction: column; gap: 22px">
+    <div class="fu" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Enerji Ölçümleri</h1>
+        <p style="margin: 0; font-size: 15px; color: #5B6660">Kokulu ve temiz sürümlerin gerçek cihazdaki pil tüketimi.</p>
+      </div>
+      <span style="font-size: 12px; font-weight: 600; color: #7A4A00; background: #FFF1D6; padding: 6px 10px; border-radius: 8px">Örnek veri · gerçek ölçümler eklenecek</span>
+    </div>
+
+    <div class="fu d1" style="display: flex; flex-wrap: wrap; gap: 12px">
+      <div style="flex: 1 1 170px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5B6660">Cihaz</span><span style="font-size: 15px; font-weight: 600">[TELEFON MODELİ]</span></div>
+      <div style="flex: 1 1 170px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5B6660">Bağlantı</span><span style="font-size: 15px; font-weight: 600">adb · Wi-Fi (kablosuz)</span></div>
+      <div style="flex: 1 1 170px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5B6660">Senaryo</span><span style="font-size: 15px; font-weight: 600">UI Automator · 5 dk ekran kapalı</span></div>
+      <div style="flex: 1 1 170px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: #5B6660">Tekrar</span><span style="font-size: 15px; font-weight: 600">15 / sürüm, rastgele sıra</span></div>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <section class="fu d2" style="flex: 3 1 460px; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+          <h2 style="margin: 0; font-size: 17px; font-weight: 600">Tüketim dağılımı (mAh, batterystats tahmini)</h2>
+          <div role="tablist" aria-label="Koku" style="display: flex; background: #EEF1ED; border-radius: 10px; padding: 3px">
+            <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+              <button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; gap: 12px">
+          <div style="display: flex; flex-direction: column; justify-content: space-between; height: 280px; font-size: 12px; color: #5B6660; text-align: right; width: 24px; padding-bottom: 0">
+            <span style="transform: translateY(-7px)">30</span><span>20</span><span>10</span><span style="transform: translateY(7px)">0</span>
+          </div>
+          <div style="flex: 1; position: relative; height: 280px; border-left: 1px solid #D5DCD4; border-bottom: 1px solid #D5DCD4; display: flex; justify-content: space-around">
+            <div style="position: absolute; left: 0; right: 0; top: 33.3%; border-top: 1px dashed #EEF1ED"></div>
+            <div style="position: absolute; left: 0; right: 0; top: 66.6%; border-top: 1px dashed #EEF1ED"></div>
+            <sc-for list="{{boxes}}" as="b" hint-placeholder-count="2">
+              <div style="position: relative; width: 96px; height: 100%">
+                <div class="gy" style="{{b.whisker}}"></div>
+                <div class="gy" style="{{b.box}}"></div>
+                <div style="{{b.median}}"></div>
+                <span style="{{b.medLabel}}">{{b.med}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: space-around; padding-left: 36px; font-size: 13px; font-weight: 600">
+          <span style="color: #B83E0C">Kokulu sürüm</span><span style="color: #0A5C37">Temiz sürüm</span>
+        </div>
+      </section>
+      <section class="fu d2" style="flex: 1 1 260px; background: #0F1A14; color: #C9D3CC; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <span style="font-size: 13px">{{label}} için medyan fark</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 700; color: #B8F04A; line-height: 1">{{diff}}</span>
+        <span style="font-size: 14px; line-height: 1.6">Mann-Whitney U testi: <strong style="color: #FFFFFF">p {{p}}</strong>. Fark istatistiksel olarak anlamlı (α = 0,05).</span>
+        <div style="margin-top: auto; padding-top: 14px; border-top: 1px solid #24372C; font-size: 12px; line-height: 1.6; color: #9AA89F">Ölçümler telefon şarja takılı değilken alınır. Batterystats değerleri tahmindir; karşılaştırma için kullanılır.</div>
+      </section>
+    </div>
+
+    <section style="background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 8px 8px 4px">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 8px; gap: 12px; flex-wrap: wrap">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">Sonuç tablosu</h2>
+        <a href="#" style="font-size: 13px; font-weight: 600">Ham veriyi indir (CSV)</a>
+      </div>
+      <div style="overflow-x: auto">
+        <table class="t" style="min-width: 640px">
+          <thead>
+            <tr><th scope="col" style="width: 22%">Koku</th><th scope="col" style="width: 18%">Kokulu medyan</th><th scope="col" style="width: 18%">Temiz medyan</th><th scope="col" style="width: 14%">Fark</th><th scope="col" style="width: 14%">p değeri</th><th scope="col" style="width: 14%">Tekrar</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row" style="text-align: left; font-size: 14px; font-weight: 600; padding: 14px 16px; border-bottom: 1px solid #EEF1ED">WakeLock</th><td>18,4 mAh</td><td>11,2 mAh</td><td style="font-weight: 600; color: #0A5C37">−%39</td><td style="font-family: 'JetBrains Mono', monospace; font-size: 13px">&lt; 0,001</td><td>15 + 15</td></tr>
+            <tr><th scope="row" style="text-align: left; font-size: 14px; font-weight: 600; padding: 14px 16px; border-bottom: 1px solid #EEF1ED">Konum</th><td>24,1 mAh</td><td>13,0 mAh</td><td style="font-weight: 600; color: #0A5C37">−%46</td><td style="font-family: 'JetBrains Mono', monospace; font-size: 13px">&lt; 0,001</td><td>15 + 15</td></tr>
+            <tr><th scope="row" style="text-align: left; font-size: 14px; font-weight: 600; padding: 14px 16px">Sensör</th><td>9,6 mAh</td><td>5,9 mAh</td><td style="font-weight: 600; color: #0A5C37">−%38</td><td style="font-family: 'JetBrains Mono', monospace; font-size: 13px">0,002</td><td>15 + 15</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { k: 'wl' }; }
+  renderVals() {
+    const D = {
+      wl: { label: 'WakeLock', diff: '−%39', p: '< 0,001', s: [15.9, 17.2, 18.4, 19.6, 21.3], c: [9.8, 10.6, 11.2, 11.9, 12.8] },
+      loc: { label: 'Konum', diff: '−%46', p: '< 0,001', s: [20.5, 22.8, 24.1, 25.3, 27.6], c: [11.1, 12.2, 13.0, 13.9, 15.2] },
+      sen: { label: 'Sensör', diff: '−%38', p: '0,002', s: [8.1, 9.0, 9.6, 10.3, 11.4], c: [4.9, 5.5, 5.9, 6.4, 7.2] }
+    };
+    const cur = D[this.state.k];
+    const pc = (v) => (v / 30) * 100;
+    const mk = (v, color, tint) => ({
+      med: String(v[2]).replace('.', ','),
+      whisker: 'position: absolute; left: 50%; width: 2px; margin-left: -1px; background: ' + color + '; bottom: ' + pc(v[0]) + '%; height: ' + (pc(v[4]) - pc(v[0])) + '%; transition: all .5s;',
+      box: 'position: absolute; left: 14px; right: 14px; border-radius: 8px; border: 2px solid ' + color + '; background: ' + tint + '; bottom: ' + pc(v[1]) + '%; height: ' + (pc(v[3]) - pc(v[1])) + '%; box-sizing: border-box; animation-delay: .15s; transition: all .5s;',
+      median: 'position: absolute; left: 14px; right: 14px; height: 3px; background: ' + color + '; bottom: calc(' + pc(v[2]) + '% - 1px); transition: all .5s;',
+      medLabel: 'position: absolute; right: -44px; font-size: 12px; font-weight: 600; color: ' + color + '; bottom: calc(' + pc(v[2]) + '% - 8px); transition: all .5s;'
+    });
+    const tab = 'height: 32px; padding: 0 12px; border: none; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;';
+    return {
+      label: cur.label, diff: cur.diff, p: cur.p,
+      boxes: [mk(cur.s, '#B83E0C', '#FDE7DC'), mk(cur.c, '#0F7A4A', '#E3F4EA')],
+      tabs: Object.keys(D).map((k) => ({ label: D[k].label, on: k === this.state.k,
+        style: tab + (k === this.state.k ? ' background: #FFFFFF; color: #0F1A14; box-shadow: 0 1px 3px rgba(15,26,20,.12);' : ' background: transparent; color: #5B6660;'),
+        pick: () => this.setState({ k }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

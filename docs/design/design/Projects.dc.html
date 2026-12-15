@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Projelerim</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F6F3}
+a{color:#0F7A4A}a:hover{color:#0A5C37}
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.fu{animation:fu .6s cubic-bezier(.2,.7,.2,1) both}.d1{animation-delay:.06s}.d2{animation-delay:.12s}.d3{animation-delay:.18s}.d4{animation-delay:.24s}.d5{animation-delay:.3s}.d6{animation-delay:.36s}
+.lift{transition:transform .2s,box-shadow .2s,border-color .2s}.lift:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(15,26,20,.08);border-color:#C5D2C7}
+.bgfx{position:relative;isolation:isolate;overflow:hidden;background-image:url(/_blob/7a73e292be5a0ced030957eb104ca039);background-size:180px}
+.bgfx::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(15,122,74,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(15,122,74,.07) 1px,transparent 1px),radial-gradient(rgba(15,26,20,.12) 1.2px,transparent 1.6px);background-size:40px 40px,40px 40px,20px 20px;-webkit-mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);mask-image:radial-gradient(ellipse 85% 65% at 80% 0%,#000 10%,transparent 78%);animation:pan 40s linear infinite}
+.bgfx::after{content:"";position:absolute;z-index:-1;pointer-events:none;top:-240px;right:-180px;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(184,240,74,.30),rgba(15,122,74,.10) 40%,transparent 68%);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-240px,180px) scale(1.15)}}
+@keyframes pan{to{background-position:40px 40px,40px 40px,20px 20px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #F4F6F3; font-family: Inter, system-ui, sans-serif; color: #0F1A14">
+  <div style="flex: 1 1 248px; background: #0F1A14; display: flex; flex-direction: column">
+    <dc-import name="Sidebar" active="projects" hint-size="100%,1000px"></dc-import>
+  </div>
+  <main class="bgfx" style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 36px 40px 48px; display: flex; flex-direction: column; gap: 24px">
+    <div class="fu" style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Projelerim</h1>
+        <p style="margin: 0; font-size: 15px; color: #5B6660">Yüklediğin projeler ve bağlı GitHub depoları.</p>
+      </div>
+      <a href="NewAnalysis.dc.html" style="height: 44px; padding: 0 18px; border-radius: 12px; background: #0F7A4A; color: #FFFFFF; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; text-decoration: none">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        Proje ekle
+      </a>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+      <sc-for list="{{filters}}" as="f" hint-placeholder-count="3">
+        <button type="button" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}}</button>
+      </sc-for>
+      <span style="margin-left: auto; font-size: 13px; color: #5B6660">{{countLabel}}</span>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <sc-for list="{{projects}}" as="p" hint-placeholder-count="5">
+        <a href="Results.dc.html" class="fu lift" style="flex: 1 1 300px; max-width: 520px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #E3E8E2; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 16px; text-decoration: none; color: #0F1A14">
+          <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px">
+            <div style="display: flex; align-items: center; gap: 12px; min-width: 0">
+              <span style="width: 42px; height: 42px; flex: none; border-radius: 12px; background: #E3F4EA; color: #0A5C37; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center">{{p.initial}}</span>
+              <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                <span style="font-size: 16px; font-weight: 600">{{p.name}}</span>
+                <span style="font-size: 13px; color: #5B6660; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.source}}</span>
+              </span>
+            </div>
+            <span style="{{p.badgeStyle}}">{{p.badge}}</span>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <sc-for list="{{p.langs}}" as="l" hint-placeholder-count="2">
+              <span style="font-size: 12px; font-weight: 500; color: #33403A; background: #EEF1ED; padding: 3px 8px; border-radius: 6px">{{l}}</span>
+            </sc-for>
+          </div>
+          <div style="display: flex; gap: 20px; padding-top: 14px; border-top: 1px solid #EEF1ED">
+            <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5B6660">Analiz</span><span style="font-size: 16px; font-weight: 600">{{p.analyses}}</span></span>
+            <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #5B6660">Açık koku</span><span style="font-size: 16px; font-weight: 600; color: {{p.smellColor}}">{{p.smells}}</span></span>
+            <span style="display: flex; flex-direction: column; gap: 2px; margin-left: auto; text-align: right"><span style="font-size: 12px; color: #5B6660">Son analiz</span><span style="font-size: 14px; font-weight: 500">{{p.last}}</span></span>
+          </div>
+        </a>
+      </sc-for>
+      <a href="NewAnalysis.dc.html" class="fu d6 lift" style="flex: 1 1 300px; max-width: 520px; min-height: 200px; box-sizing: border-box; border: 2px dashed #C5D2C7; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-decoration: none; color: #33403A; background: transparent">
+        <span style="width: 44px; height: 44px; border-radius: 50%; background: #FFFFFF; border: 1px solid #E3E8E2; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F7A4A" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        </span>
+        <span style="font-size: 15px; font-weight: 600">Yeni proje ekle</span>
+        <span style="font-size: 13px; color: #5B6660">Zip yükle veya GitHub deposu bağla</span>
+      </a>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { filter: 'all' }; }
+  renderVals() {
+    const all = [
+      { name: 'FitTracker', source: 'github.com/ekip/fittracker', kind: 'github', langs: ['Kotlin', 'Android 14'], analyses: 6, smells: 7, last: '14 Ara 2026' },
+      { name: 'SensorDemo', source: 'github.com/merve/sensor-demo', kind: 'github', langs: ['Kotlin'], analyses: 4, smells: 3, last: '12 Ara 2026' },
+      { name: 'KonumNotlari', source: 'konum-notlari.zip', kind: 'zip', langs: ['Java'], analyses: 1, smells: 0, last: 'Analiz ediliyor' },
+      { name: 'WakeLockOrnek', source: 'wakelock-ornek.zip', kind: 'zip', langs: ['Java', 'Kotlin'], analyses: 3, smells: 2, last: '10 Ara 2026' },
+      { name: 'PodcastPlayer', source: 'github.com/acik-kaynak/podcast', kind: 'github', langs: ['Kotlin', 'Java'], analyses: 2, smells: 0, last: '2 Ara 2026' }
+    ];
+    const f = this.state.filter;
+    const list = all.filter((p) => f === 'all' || p.kind === f);
+    const projects = list.map((p) => {
+      const running = p.last === 'Analiz ediliyor';
+      const clean = !running && p.smells === 0;
+      return {
+        ...p,
+        initial: p.name.charAt(0),
+        badge: running ? 'Analizde' : clean ? 'Temiz' : 'Koku var',
+        badgeStyle: 'font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; ' + (running ? 'color: #7A4A00; background: #FFF1D6;' : clean ? 'color: #0A5C37; background: #E3F4EA;' : 'color: #9A2F05; background: #FDE7DC;'),
+        smellColor: p.smells > 0 ? '#B83E0C' : '#0A5C37',
+        smells: running ? '–' : p.smells
+      };
+    });
+    const btn = 'height: 36px; padding: 0 14px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .2s;';
+    const filters = [['all', 'Tümü'], ['github', 'GitHub'], ['zip', 'Zip']].map(([id, label]) => ({
+      label,
+      style: btn + (id === f ? ' background: #0F1A14; color: #FFFFFF; border: 1px solid #0F1A14;' : ' background: #FFFFFF; color: #33403A; border: 1px solid #E3E8E2;'),
+      pick: () => this.setState({ filter: id })
+    }));
+    return { projects, filters, countLabel: projects.length + ' proje' };
+  }
+}
+</script>
+</body>
+</html>

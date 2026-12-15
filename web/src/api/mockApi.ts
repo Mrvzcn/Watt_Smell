@@ -1,0 +1,193 @@
+import { SMELLS } from '@/domain/smells'
+import type { AnalysisResult, AnalysisStep, Vote } from '@/domain/types'
+import { fileName } from '@/lib/findings'
+import { formatBytes } from '@/lib/format'
+import * as data from './mockData'
+import { ApiError, type WattSmellApi } from './types'
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const LATENCY = 120
+const STEP_MS = 900
+
+/** Örnek veriyle çalışan, sunucusuz uygulama. Durum yalnızca bellekte tutulur. */
+export function createMockApi(): WattSmellApi {
+  const feedback = new Map<string, Vote>()
+  const applied = new Set<string>()
+  const ignored = new Set<string>()
+  const users = data.adminUsers.map((u) => ({ ...u }))
+  const extraResults = new Map<string, AnalysisResult>()
+
+  const resultFor = (id: string): AnalysisResult | undefined => {
+    if (id === data.sampleResult.analysis_id) return data.sampleResult
+    if (extraResults.has(id)) return extraResults.get(id)
+    const summary =
+      data.recentAnalyses.find((a) => a.id === id) ??
+      Object.values(data.history)
+        .flat()
+        .find((a) => a.id === id)
+    if (!summary || summary.status !== 'done') return undefined
+    // Diğer analizler için örnek sonucun ilk N bulgusunu kullan.
+    return {
+      ...data.sampleResult,
+      analysis_id: id,
+      project: summary.projectName,
+      created_at: summary.createdAt,
+      findings: data.sampleResult.findings.slice(0, summary.smellCount ?? 0),
+    }
+  }
+
+  const findingOf = (analysisId: string, findingId: string) => {
+    const f = resultFor(analysisId)?.findings.find((x) => x.id === findingId)
+    if (!f) throw new ApiError('Uyarı bulunamadı.', 404)
+    return f
+  }
+
+  return {
+    isSample: true,
+
+    async login(email) {
+      await wait(LATENCY * 3)
+      const known = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
+      const isAdmin = known ? known.role === 'admin' : email.trim().toLowerCase().startsWith('admin')
+      const name = known?.name ?? email.split('@')[0]
+      return { id: known?.id ?? `u_${email}`, name: capitalize(name), email: email.trim(), role: isAdmin ? 'admin' : 'user' }
+    },
+
+    async register(name, email) {
+      await wait(LATENCY * 3)
+      if (users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) {
+        throw new ApiError('Bu e-posta ile kayıtlı bir hesap var.', 409)
+      }
+      // Yeni hesap her zaman "user" rolüyle açılır.
+      return { id: `u_${Date.now()}`, name: name.trim(), email: email.trim(), role: 'user' }
+    },
+
+    async getDashboard() {
+      await wait(LATENCY)
+      return data.dashboard
+    },
+
+    async listProjects() {
+      await wait(LATENCY)
+      return data.projects
+    },
+
+    async latestAnalysisId() {
+      return data.recentAnalyses.find((a) => a.status === 'done')?.id ?? null
+    },
+
+    async startAnalysis(req, onStep) {
+      const sourceNote =
+        req.source.kind === 'zip'
+          ? `${req.source.file.name} · ${formatBytes(req.source.file.size)}`
+          : `${req.source.url.replace(/^https:\/\//, '')} · ${req.source.branch || 'main'}`
+      const result = data.sampleResult
+      const steps: AnalysisStep[] = [
+        { label: 'Dosya alındı', note: sourceNote },
+        { label: 'Güvenlik kontrolü', note: 'Boyut sınırı ve zip yolları' },
+        { label: 'Kod ayrıştırılıyor', note: `tree-sitter · ${result.files_scanned} Java/Kotlin dosyası` },
+        { label: 'Kurallar çalışıyor', note: req.smells.map((s) => SMELLS[s].label).join(', ') },
+        { label: 'Sonuçlar hazır', note: 'Düzeltme önerileri üretildi' },
+      ]
+      for (let i = 0; i <= steps.length; i++) {
+        onStep(i, steps)
+        if (i < steps.length) await wait(STEP_MS)
+      }
+      const findings = result.findings.filter((f) => req.smells.includes(f.smell))
+      const id = `a_${Date.now()}`
+      extraResults.set(id, { ...result, analysis_id: id, created_at: new Date().toISOString(), findings })
+      return { analysisId: id, findingCount: findings.length }
+    },
+
+    async getAnalysis(id) {
+      await wait(LATENCY)
+      const r = resultFor(id)
+      if (!r) throw new ApiError('Analiz bulunamadı.', 404)
+      return r
+    },
+
+    async sendFeedback(analysisId, findingId, vote) {
+      const key = `${analysisId}/${findingId}`
+      if (vote) feedback.set(key, vote)
+      else feedback.delete(key)
+    },
+
+    async rateAnalysis() {
+      await wait(LATENCY * 2)
+    },
+
+    async listIgnored(analysisId) {
+      const prefix = `${analysisId}/`
+      return [...ignored].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length))
+    },
+
+    async setIgnored(analysisId, findingId, value) {
+      findingOf(analysisId, findingId)
+      const key = `${analysisId}/${findingId}`
+      if (value) ignored.add(key)
+      else ignored.delete(key)
+    },
+
+    async applyFix(analysisId, findingId) {
+      findingOf(analysisId, findingId)
+      await wait(LATENCY)
+      applied.add(`${analysisId}/${findingId}`)
+    },
+
+    async undoFix(analysisId, findingId) {
+      await wait(LATENCY)
+      applied.delete(`${analysisId}/${findingId}`)
+    },
+
+    async downloadFixedFile(analysisId, findingId) {
+      const f = findingOf(analysisId, findingId)
+      // Gerçek sunucu tüm dosyayı döndürecek; örnek veride yalnızca düzeltilmiş parça var.
+      return { blob: new Blob([f.after + '\n'], { type: 'text/plain;charset=utf-8' }), filename: fileName(f.file) }
+    },
+
+    async getMeasurements() {
+      await wait(LATENCY)
+      return { setup: data.measurementSetup, results: data.measurements }
+    },
+
+    async downloadMeasurementsCsv() {
+      const header = 'koku,surum,min,q1,medyan,q3,max,tekrar,p_degeri'
+      const rows = data.measurements.flatMap((m) => [
+        [m.smell, 'kokulu', ...m.smelly, m.runsSmelly, m.pValue].join(','),
+        [m.smell, 'temiz', ...m.clean, m.runsClean, m.pValue].join(','),
+      ])
+      return new Blob([[header, ...rows].join('\n') + '\n'], { type: 'text/csv;charset=utf-8' })
+    },
+
+    async listHistoryProjects() {
+      return Object.keys(data.history)
+    },
+
+    async getHistory(project) {
+      await wait(LATENCY)
+      return data.history[project] ?? []
+    },
+
+    async getAdminOverview() {
+      await wait(LATENCY)
+      return data.adminOverview
+    },
+
+    async listUsers() {
+      await wait(LATENCY)
+      return users.map((u) => ({ ...u }))
+    },
+
+    async setUserRole(userId, role) {
+      await wait(LATENCY)
+      const u = users.find((x) => x.id === userId)
+      if (!u) throw new ApiError('Kullanıcı bulunamadı.', 404)
+      u.role = role
+    },
+  }
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1)
+}
+
