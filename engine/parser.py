@@ -43,6 +43,7 @@ class Cagri:
     nesne: str                      # çağrının yapıldığı nesne, örn. "wakeLock" (yoksa boş)
     metot: str                      # örn. "acquire"
     arguman_sayisi: int = 0
+    argumanlar: list[str] = field(default_factory=list)   # her argümanın metni
     finally_icinde: bool = False    # çağrı bir finally bloğunun içinde mi?
     dugum: Node | None = field(default=None, repr=False)
 
@@ -98,10 +99,11 @@ class KodDosyasi:
         for d in self.dugumler(CAGRI_TURLERI):
             bilgi = _java_cagri(d, self) if self.dil == "java" else _kotlin_cagri(d, self)
             if bilgi:
-                nesne, metot, arg = bilgi
+                nesne, metot, argumanlar = bilgi
                 sonuc.append(Cagri(
                     satir=d.start_point[0] + 1, nesne=nesne, metot=metot,
-                    arguman_sayisi=arg, finally_icinde=_ata_var_mi(d, FINALLY_TURLERI),
+                    arguman_sayisi=len(argumanlar), argumanlar=argumanlar,
+                    finally_icinde=_ata_var_mi(d, FINALLY_TURLERI),
                     dugum=d,
                 ))
         return sorted(sonuc, key=lambda c: c.satir)
@@ -187,7 +189,7 @@ def _java_cagri(dugum, dosya):
     argumanlar = dugum.child_by_field_name("arguments")
     if ad is None:
         return None
-    arg = argumanlar.named_child_count if argumanlar else 0
+    arg = [dosya.metin(a) for a in argumanlar.named_children if "comment" not in a.type] if argumanlar else []
     return (dosya.metin(nesne) if nesne else ""), dosya.metin(ad), arg
 
 
@@ -195,7 +197,7 @@ def _kotlin_cagri(dugum, dosya):
     # call_expression: ilk çocuk çağrılan ifade, sonra value_arguments
     hedef = dugum.children[0]
     argumanlar = next((c for c in dugum.children if c.type == "value_arguments"), None)
-    arg = argumanlar.named_child_count if argumanlar else 0
+    arg = [dosya.metin(a) for a in argumanlar.named_children if "comment" not in a.type] if argumanlar else []
     if hedef.type == "navigation_expression":
         # a.b.c  -> nesne "a.b", metot "c"
         son = hedef.children[-1]

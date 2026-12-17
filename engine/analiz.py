@@ -9,6 +9,7 @@ Komut satırından:
 """
 import argparse
 import json
+import os
 import sys
 import time
 from datetime import datetime
@@ -24,11 +25,12 @@ ATLANAN_KLASORLER = {"build", ".gradle", ".idea", ".git", "node_modules"}
 def _dosyalari_bul(kok: Path) -> list[Path]:
     if kok.is_file():
         return [kok] if kok.suffix in DILLER else []
-    return sorted(
-        p for p in kok.rglob("*")
-        if p.is_file() and p.suffix in DILLER
-        and not (set(p.relative_to(kok).parts[:-1]) & ATLANAN_KLASORLER)
-    )
+    bulunan = []
+    for klasor, alt_klasorler, dosyalar in os.walk(kok):
+        # build, .gradle gibi binlerce dosyalık klasörlere hiç girme
+        alt_klasorler[:] = [k for k in alt_klasorler if k not in ATLANAN_KLASORLER]
+        bulunan.extend(Path(klasor) / d for d in dosyalar if Path(d).suffix in DILLER)
+    return sorted(bulunan)
 
 
 def analiz_et(yol: str | Path, proje: str | None = None, kurallar=None) -> dict:
