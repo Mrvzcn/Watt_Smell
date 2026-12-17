@@ -37,13 +37,30 @@ class KonumKurali(AcKapaKurali):
     def kapat_metodu(self, dosya, cagri) -> str:
         return "removeLocationUpdates" if self._fused_mi(dosya, cagri) else "removeUpdates"
 
+    @staticmethod
+    def _son_dinleyici(argumanlar: list[str], ilkini_atla: bool) -> str | None:
+        """Argümanlar içinde dinleyici olabilecek son yalın ad.
+        Sayılar, çağrılar (Looper.getMainLooper()), metot referansları (handler::post)
+        ve looper / executor / handler adları atlanır.
+          LocationManager:        (saglayici, sure, mesafe, dinleyici[, looper])
+          Fused:                  (istek, callback[, looper])  /  (istek, executor, callback)
+          LocationManagerCompat:  (locationManager, saglayici, istek, executor, dinleyici)"""
+        adaylar = argumanlar[1:] if ilkini_atla else argumanlar
+        for a in reversed(adaylar):
+            a = a.strip()
+            if any(k in a for k in ("(", "::", "{", "->")) or not re.fullmatch(r"[\w.?!]+", a):
+                continue
+            if re.fullmatch(r"[\d_.]+[LlFfDd]?", a) or re.search(r"(?i)looper|executor|handler", a):
+                continue
+            return a
+        return None
+
     def dinleyici_argumani(self, cagri):
-        # LocationManager: (saglayici, sure, mesafe, dinleyici[, looper])  -> 4. argüman
-        # Fused:           (istek, callback[, looper])                      -> 2. argüman
-        a = cagri.argumanlar
-        if len(a) >= 4:
-            return a[3]
-        return a[1] if len(a) >= 2 else None
+        return self._son_dinleyici(cagri.argumanlar, ilkini_atla=True)
+
+    def kapat_dinleyicisi(self, cagri):
+        # removeUpdates(dinleyici)  /  LocationManagerCompat.removeUpdates(locationManager, dinleyici)
+        return self._son_dinleyici(cagri.argumanlar, ilkini_atla=False)
 
     def mesaj(self, cagri, durum, neden) -> str:
         if neden == "kasitli":

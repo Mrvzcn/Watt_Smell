@@ -5,11 +5,12 @@
 1. WakeLockNotReleased — acquire() var, aynı kilit için dosyada hiç release() yok.
    - acquire() argümansızsa: önem "high". Kilit sonsuza kadar açık kalabilir.
    - acquire(zamanAsimi) ise: önem "low". Kilit en geç süre dolunca bırakılır.
-   - Kilit private olmayan bir sınıf alanındaysa durum "suspicious": başka bir
-     sınıf release() çağırıyor olabilir, tree-sitter bunu göremez.
+   - Kilit private olmayan bir sınıf alanındaysa ya da dışarıdan geliyorsa durum
+     "suspicious", önem en fazla "medium": başka bir sınıf release() çağırıyor
+     olabilir, tree-sitter bunu göremez.
 
-2. WakeLockNotReleasedOnError — acquire() ile release() aynı fonksiyonda, araya iş
-   giriyor ama release() bir finally bloğunda değil. Aradaki kod hata verirse
+2. WakeLockNotReleasedOnError — acquire() ile release() aynı blokta art arda, araya
+   en az bir ifade giriyor ama release() bir finally bloğunda değil. Aradaki kod hata verirse
    release() çalışmaz. Önem "medium".
 
 Düzeltme önerisi (Görev 20): acquire()'dan sonraki iş try { } içine alınır,
@@ -78,6 +79,7 @@ class WakeLockKurali(KokuKurali):
 
         durum = self._durum(dosya, ad)
         if durum == "suspicious":
+            onem = "medium" if onem == "high" else onem
             mesaj += " Kilit başka bir sınıfta bırakılıyor olabilir; kontrol edin."
 
         bulgu = Bulgu(
@@ -130,9 +132,14 @@ class WakeLockKurali(KokuKurali):
 
         acq_ifade, rel_ifade = ifadesi(acq.dugum), ifadesi(rel.dugum)
         bas, son = acq_ifade.start_point[0] + 1, rel_ifade.end_point[0] + 1
-        arada = [s.strip() for s in dosya.satirlar[acq_ifade.end_point[0] + 1:rel_ifade.start_point[0]]]
-        arada_is_var = any(s and not s.startswith(("//", "/*", "*")) for s in arada)
-        if not arada_is_var:
+        if not _ayni_dugum(acq_ifade.parent, rel_ifade.parent):
+            return None          # farklı bloklarda (örn. if / else dalları): araya iş girmiyor
+        arada, d = [], acq_ifade.next_named_sibling
+        while d is not None and not _ayni_dugum(d, rel_ifade):
+            if "comment" not in d.type:
+                arada.append(d)
+            d = d.next_named_sibling
+        if not arada:
             return None          # acquire(); release(); arka arkaya: risk yok
 
         bulgu = Bulgu(

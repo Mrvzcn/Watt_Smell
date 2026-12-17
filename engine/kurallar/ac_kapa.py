@@ -5,8 +5,10 @@ Konum ve sensör kokuları aynı kalıptadır:
     yonetici.kapat(dinleyici)             ->  removeUpdates / unregisterListener
 
 Bir açma çağrısı için, aynı dinleyiciyle yapılmış bir kapatma çağrısı dosyada hiç
-yoksa bulgu üretilir. Dinleyici, açma çağrısının argümanlarındaki adlarla kapatma
-çağrısının ilk argümanının eşleşmesine bakılarak bulunur (`this` dahil).
+yoksa bulgu üretilir. Açma ve kapatma çağrısındaki dinleyici adları karşılaştırılır
+(`this` dahil). Dosyada adı bilinmeyen bir dinleyiciyi (örn. bir metot parametresini)
+kapatan bir çağrı varsa, aynı nesne olabileceği için bulgu "suspicious" olur
+(sarmalayıcı sınıflar: Görev 24'te OpenTracks'te görüldü).
 
 Alt sınıflar yalnızca metot adlarını, mesajları ve "bilinçli olabilir" ipucunu
 belirler (Template Method). Kuralın kendisi yine bir Strategy'dir (KokuKurali).
@@ -64,31 +66,39 @@ class AcKapaKurali(KokuKurali):
         raise NotImplementedError
 
     # --- ortak mantık ---
+    def kapat_dinleyicisi(self, cagri: Cagri) -> str | None:
+        """Kapatma çağrısında dinleyicinin argüman metni (varsayılan: ilk argüman)."""
+        return cagri.argumanlar[0] if cagri.argumanlar else None
+
     def kontrol_et(self, dosya: KodDosyasi) -> list[Bulgu]:
         cagrilar = dosya.cagrilar()
-        kapatilanlar = {
-            _ad(c.argumanlar[0]) for c in cagrilar
-            if c.metot in self.kapat_metotlari and c.argumanlar
-        }
-        kapatilanlar.discard("")
+        kapatilanlar = set()
+        belirsiz_kapatma = False      # kapatılan dinleyici bir metot parametresi: kim olduğu bilinemez
+        for c in cagrilar:
+            if c.metot in self.kapat_metotlari and c.argumanlar:
+                ad = _ad(self.kapat_dinleyicisi(c) or "")
+                if ad:
+                    kapatilanlar.add(ad)
+                    if ad != "this" and not dosya.tanimlar(ad):
+                        belirsiz_kapatma = True
 
         bulgular = []
         for c in cagrilar:
             if c.metot not in self.ac_metotlari or not self.uygun_mu(dosya, c):
                 continue
-            adlar = {_ad(a) for a in c.argumanlar} - {""}
-            if adlar & kapatilanlar:
+            dinleyici = _ad(self.dinleyici_argumani(c) or "")
+            if dinleyici and dinleyici in kapatilanlar:
                 continue                      # aynı dinleyici bir yerde kapatılıyor
-            bulgular.append(self._bulgu(dosya, c, adlar))
+            bulgular.append(self._bulgu(dosya, c, dinleyici, belirsiz_kapatma))
         return bulgular
 
-    def _bulgu(self, dosya: KodDosyasi, cagri: Cagri, adlar: set[str]) -> Bulgu:
+    def _bulgu(self, dosya: KodDosyasi, cagri: Cagri, dinleyici: str, belirsiz_kapatma: bool) -> Bulgu:
         ifade = ifadesi(cagri.dugum)
         bas, son = ifade.start_point[0] + 1, ifade.end_point[0] + 1
 
         if self.kasitli_olabilir(dosya, cagri):
             durum, onem, neden = "suspicious", "medium", "kasitli"
-        elif self._baska_yerde_kapatilabilir(dosya, adlar):
+        elif belirsiz_kapatma or self._baska_yerde_kapatilabilir(dosya, dinleyici):
             durum, onem, neden = "suspicious", "medium", "baska_sinif"
         else:
             durum, onem, neden = "confirmed", "high", ""
@@ -119,13 +129,11 @@ class AcKapaKurali(KokuKurali):
         satir = f"{cagri.nesne}{nokta}{self.kapat_metodu(dosya, cagri)}({dinleyici.strip()})"
         return yasam_dongusune_ekle(dosya, fn, satir)
 
-    def _baska_yerde_kapatilabilir(self, dosya: KodDosyasi, adlar: set[str]) -> bool:
+    def _baska_yerde_kapatilabilir(self, dosya: KodDosyasi, dinleyici: str) -> bool:
         """Dinleyici `this`, yerel değişken ya da private alansa başka sınıf kapatamaz.
-        Dışarıdan gelen ya da private olmayan bir alansa kapatma başka bir dosyada olabilir."""
-        if "this" in adlar:
+        Dışarıdan gelen, bulunamayan ya da private olmayan bir alansa kapatma başka
+        bir dosyada olabilir."""
+        if dinleyici == "this":
             return False
-        for ad in adlar:
-            tanimlar = dosya.tanimlar(ad)
-            if tanimlar and all((not t.alan_mi) or t.ozel_mi for t in tanimlar):
-                return False
-        return True
+        tanimlar = dosya.tanimlar(dinleyici) if dinleyici else []
+        return not (tanimlar and all((not t.alan_mi) or t.ozel_mi for t in tanimlar))
