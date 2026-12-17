@@ -1,0 +1,9 @@
+# Motorun bağımlılıkları (tree-sitter, pytest, jsonschema)
+-r ../engine/requirements.txt
+
+fastapi
+uvicorn
+python-multipart   # dosya yükleme (form verisi) için
+
+# testler
+httpx              # FastAPI TestClient için

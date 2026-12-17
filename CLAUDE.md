@@ -30,4 +30,4 @@ Web arayüzü (`web/` içinde):
 
 Motor (`engine/`, Python): `pip install -r engine/requirements.txt` · `pytest engine/tests` (şema testi: `engine/tests/test_schema.py`)
 
-Sunucu (`server/`) kurulduktan sonra `uvicorn ...` ve test komutları buraya eklenecek.
+Sunucu (`server/`, depo kökünden): `pip install -r server/requirements.txt` · `uvicorn server.main:app --reload` (deneme sayfası: http://127.0.0.1:8000/docs) · `pytest server/tests`

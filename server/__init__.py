@@ -1,0 +1,1 @@
+"""WattSmell sunucusu (FastAPI)."""
