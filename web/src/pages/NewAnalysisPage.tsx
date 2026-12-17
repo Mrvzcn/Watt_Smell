@@ -31,7 +31,14 @@ export function NewAnalysisPage() {
   const [step, setStep] = useState(-1)
   const [result, setResult] = useState<{ analysisId: string; findingCount: number } | null>(null)
   const alive = useRef(true)
-  useEffect(() => () => void (alive.current = false), [])
+  // StrictMode geliştirme modunda bileşeni bağlayıp söküp yeniden bağlar; bu yüzden
+  // yeniden bağlanınca alive tekrar true yapılmalı, yoksa ilerleme hiç güncellenmez.
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
 
   const done = result !== null
   const running = step >= 0 && !done
