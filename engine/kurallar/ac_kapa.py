@@ -10,12 +10,19 @@ yoksa bulgu üretilir. Dinleyici, açma çağrısının argümanlarındaki adlar
 
 Alt sınıflar yalnızca metot adlarını, mesajları ve "bilinçli olabilir" ipucunu
 belirler (Template Method). Kuralın kendisi yine bir Strategy'dir (KokuKurali).
+
+Düzeltme önerisi (Görev 20): açma çağrısı bir yaşam döngüsü metodundaysa
+(onResume, onStart, onCreate, onStartCommand), kapatma satırı karşılık gelen metoda
+(onPause, onStop, onDestroy) eklenir; o metot yoksa oluşturulur. Yönetici ve
+dinleyici sınıfın alanı (ya da `this`) değilse başka metottan erişilemeyeceği için
+otomatik düzeltme önerilmez.
 """
 import re
 
 from engine.bulgu import Bulgu
+from engine.duzeltme import yasam_dongusune_ekle
 from engine.kurallar.temel import KokuKurali
-from engine.parser import Cagri, KodDosyasi, ifadesi
+from engine.parser import Cagri, KodDosyasi, fonksiyonu, ifadesi
 
 
 def _ad(metin: str) -> str:
@@ -48,6 +55,14 @@ class AcKapaKurali(KokuKurali):
     def mesaj(self, cagri: Cagri, durum: str, neden: str) -> str:
         raise NotImplementedError
 
+    def kapat_metodu(self, dosya: KodDosyasi, cagri: Cagri) -> str:
+        """Kapatma metodunun adı, örn. "unregisterListener"."""
+        raise NotImplementedError
+
+    def dinleyici_argumani(self, cagri: Cagri) -> str | None:
+        """Açma çağrısında dinleyicinin argüman metni."""
+        raise NotImplementedError
+
     # --- ortak mantık ---
     def kontrol_et(self, dosya: KodDosyasi) -> list[Bulgu]:
         cagrilar = dosya.cagrilar()
@@ -78,11 +93,31 @@ class AcKapaKurali(KokuKurali):
         else:
             durum, onem, neden = "confirmed", "high", ""
 
-        return Bulgu(
+        bulgu = Bulgu(
             smell=self.koku, rule_id=self.rule_id, severity=onem, status=durum,
             file=dosya.goreli_yol, language=dosya.dil, line=bas, end_line=son,
             message=self.mesaj(cagri, durum, neden), before=dosya.satir_araligi(bas, son),
         )
+        duzeltme = self._duzeltme(dosya, cagri)
+        if duzeltme:
+            f_bas, f_son, after = duzeltme
+            bulgu.before = dosya.satir_araligi(f_bas, f_son)
+            bulgu.after = after
+            bulgu.fix = {"start_line": f_bas, "end_line": f_son}
+        return bulgu
+
+    def _duzeltme(self, dosya: KodDosyasi, cagri: Cagri):
+        fn = fonksiyonu(cagri.dugum)
+        dinleyici = self.dinleyici_argumani(cagri)
+        if fn is None or not cagri.nesne or not dinleyici:
+            return None
+        # Yönetici ve dinleyici başka bir metottan da erişilebilir olmalı (alan ya da this)
+        for ad in (_ad(cagri.nesne), _ad(dinleyici)):
+            if ad != "this" and not any(t.alan_mi for t in dosya.tanimlar(ad)):
+                return None
+        nokta = "?." if dosya.dil == "kotlin" and "?." in dosya.metin(cagri.dugum) else "."
+        satir = f"{cagri.nesne}{nokta}{self.kapat_metodu(dosya, cagri)}({dinleyici.strip()})"
+        return yasam_dongusune_ekle(dosya, fn, satir)
 
     def _baska_yerde_kapatilabilir(self, dosya: KodDosyasi, adlar: set[str]) -> bool:
         """Dinleyici `this`, yerel değişken ya da private alansa başka sınıf kapatamaz.

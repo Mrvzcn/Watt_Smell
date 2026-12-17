@@ -33,6 +33,12 @@ class SensorKurali(AcKapaKurali):
     def kasitli_olabilir(self, dosya, cagri) -> bool:
         return bool(_ARKA_PLAN_SENSORLERI.search(dosya.kaynak.decode("utf-8", errors="replace")))
 
+    def kapat_metodu(self, dosya, cagri) -> str:
+        return "unregisterListener"
+
+    def dinleyici_argumani(self, cagri):
+        return cagri.argumanlar[0] if cagri.argumanlar else None
+
     def mesaj(self, cagri, durum, neden) -> str:
         if neden == "kasitli":
             return ("Sensör dinleyicisi kaldırılmıyor. Adım sayar gibi arka planda çalışması gereken "

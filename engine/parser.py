@@ -146,6 +146,14 @@ class KodDosyasi:
                 alan = d.parent is not None and d.parent.type in {"class_body", "source_file"}
                 ozel = any(m.type == "modifiers" and "private" in self.metin(m) for m in d.children)
                 sonuc.append(Tanim(ad, alan, ozel, d.start_point[0] + 1))
+            # class A(private val sm: SensorManager): val/var olan yapıcı parametreleri de alandır
+            for d in self.dugumler({"class_parameter"}):
+                tur = {c.type for c in d.children}
+                kimlik = next((c for c in d.children if c.type in ("identifier", "simple_identifier")), None)
+                if kimlik is None or self.metin(kimlik) != ad or not ({"val", "var"} & tur):
+                    continue
+                ozel = any(m.type == "modifiers" and "private" in self.metin(m) for m in d.children)
+                sonuc.append(Tanim(ad, True, ozel, d.start_point[0] + 1))
         return sonuc
 
 

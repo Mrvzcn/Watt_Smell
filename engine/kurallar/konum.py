@@ -27,6 +27,24 @@ class KonumKurali(AcKapaKurali):
     def kasitli_olabilir(self, dosya, cagri) -> bool:
         return bool(_NAVIGASYON.search(dosya.goreli_yol))
 
+    @staticmethod
+    def _fused_mi(dosya, cagri) -> bool:
+        """FusedLocationProviderClient mı, LocationManager mı?"""
+        metin = dosya.kaynak.decode("utf-8", errors="replace")
+        return ("FusedLocationProviderClient" in metin or "LocationServices" in metin
+                or cagri.arguman_sayisi <= 3)
+
+    def kapat_metodu(self, dosya, cagri) -> str:
+        return "removeLocationUpdates" if self._fused_mi(dosya, cagri) else "removeUpdates"
+
+    def dinleyici_argumani(self, cagri):
+        # LocationManager: (saglayici, sure, mesafe, dinleyici[, looper])  -> 4. argüman
+        # Fused:           (istek, callback[, looper])                      -> 2. argüman
+        a = cagri.argumanlar
+        if len(a) >= 4:
+            return a[3]
+        return a[1] if len(a) >= 2 else None
+
     def mesaj(self, cagri, durum, neden) -> str:
         if neden == "kasitli":
             return ("Konum güncellemeleri durdurulmuyor. Bu bir navigasyon servisiyse bilinçli olabilir; "

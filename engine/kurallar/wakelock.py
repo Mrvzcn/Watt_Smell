@@ -12,6 +12,11 @@
    giriyor ama release() bir finally bloğunda değil. Aradaki kod hata verirse
    release() çalışmaz. Önem "medium".
 
+Düzeltme önerisi (Görev 20): acquire()'dan sonraki iş try { } içine alınır,
+release() finally { } içine konur. 1. durumda acquire() fonksiyonun son satırıysa
+(örn. onCreate'te alınıp başka yerde bırakılması gereken bir alan) otomatik
+düzeltme önerilmez; after ve fix null kalır.
+
 Yalnızca `newWakeLock(...)` sonucunun atandığı değişkenler izlenir. Böylece
 Semaphore.acquire() gibi WakeLock'la ilgisi olmayan çağrılar yanlış uyarı vermez.
 
@@ -23,6 +28,7 @@ Sınırlılıklar (raporda yazılacak):
   "bırakılıyor" sayılır.
 """
 from engine.bulgu import Bulgu
+from engine.duzeltme import try_finally_ile_sar
 from engine.kurallar.temel import KokuKurali
 from engine.parser import Cagri, KodDosyasi, fonksiyonu, ifadesi
 
@@ -74,11 +80,30 @@ class WakeLockKurali(KokuKurali):
         if durum == "suspicious":
             mesaj += " Kilit başka bir sınıfta bırakılıyor olabilir; kontrol edin."
 
-        return Bulgu(
+        bulgu = Bulgu(
             smell=self.koku, rule_id="WakeLockNotReleased", severity=onem, status=durum,
             file=dosya.goreli_yol, language=dosya.dil, line=bas, end_line=son,
             message=mesaj, before=dosya.satir_araligi(bas, son),
         )
+        return self._duzeltme_ekle(dosya, bulgu, try_finally_ile_sar(
+            dosya, ifade, self._birakma_satiri(dosya, acq)))
+
+    @staticmethod
+    def _birakma_satiri(dosya: KodDosyasi, acq: Cagri) -> str:
+        if dosya.dil == "kotlin":
+            nokta = "?." if "?." in dosya.metin(acq.dugum) else "."
+            return f"{acq.nesne}{nokta}release()"
+        return f"{acq.nesne}.release();"
+
+    @staticmethod
+    def _duzeltme_ekle(dosya: KodDosyasi, bulgu: Bulgu, sonuc) -> Bulgu:
+        if sonuc is None:
+            return bulgu
+        bas, son, after = sonuc
+        bulgu.before = dosya.satir_araligi(bas, son)
+        bulgu.after = after
+        bulgu.fix = {"start_line": bas, "end_line": son}
+        return bulgu
 
     def _durum(self, dosya: KodDosyasi, ad: str) -> str:
         tanimlar = dosya.tanimlar(ad)
@@ -110,10 +135,12 @@ class WakeLockKurali(KokuKurali):
         if not arada_is_var:
             return None          # acquire(); release(); arka arkaya: risk yok
 
-        return Bulgu(
+        bulgu = Bulgu(
             smell=self.koku, rule_id="WakeLockNotReleasedOnError", severity="medium",
             status="confirmed", file=dosya.goreli_yol, language=dosya.dil, line=bas, end_line=son,
             message=(f"{ad}.release() yalnızca aradaki kod sorunsuz çalışırsa çağrılıyor. "
                      f"Arada bir hata olursa kilit açık kalır. release() bir finally bloğuna taşınmalı."),
             before=dosya.satir_araligi(bas, son),
         )
+        return self._duzeltme_ekle(dosya, bulgu, try_finally_ile_sar(
+            dosya, acq_ifade, dosya.metin(rel_ifade).strip(), mevcut_birakma=rel_ifade))
