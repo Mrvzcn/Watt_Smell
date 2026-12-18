@@ -1,0 +1,3 @@
+timestamp,smell_id,version,run,senaryo,ekran_kapali_sn,pil_sonu,sensor_mah,sensor_acik_mi,cihaz_modeli,android
+2026-12-18T21:21:45+03:00,SENSOR_LEAK,smelly,1,durdur,300,,0.00379,evet,Samsung Galaxy A56,17
+2026-12-18T21:32:26+03:00,SENSOR_LEAK,clean,1,durdur,300,,0.000216,hayir,Samsung Galaxy A56,17
