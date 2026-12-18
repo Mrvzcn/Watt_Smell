@@ -34,15 +34,16 @@ from engine.analiz import MOTOR_SURUMU, analiz_et
 from engine.duzeltme import DuzeltmeHatasi, DuzeltmeKomutu
 from engine.kurallar import TUM_KURALLAR
 from engine.parser import DILLER
-from server import github, hesap
+from server import github, hesap, ozet
 from server.ayarlar import ayarlar
 from server.depo import AnalizDeposu, KayitliAnaliz, VeritabaniDeposu
 from server.guvenlik import EN_BUYUK_ZIP, GuvenlikHatasi, zip_ac
-from server.veritabani import Kullanici, OturumAc
+from server.veritabani import Kullanici, OturumAc, simdi
 from server.yetki import gecerli_kullanici
 
 EN_BUYUK_KAYNAK = 1 * 1024 * 1024   # tek .java / .kt dosyası
 KAYNAK_UZANTILARI = set(DILLER)     # {".java", ".kt"}
+DIL_ADLARI = {".java": "Java", ".kt": "Kotlin"}
 
 app = FastAPI(
     title="WattSmell API",
@@ -100,7 +101,15 @@ def _oku_sinirli(dosya: UploadFile, sinir: int) -> bytes:
     return icerik
 
 
-def _analiz_et_ve_kaydet(yol: Path, taban: Path, proje: str, kurallar, sahip: Kullanici) -> dict:
+def _diller(yol: Path) -> list[str]:
+    """Taranan kaynak dosyalarının dilleri (Projelerim'deki etiketler için)."""
+    dosyalar = [yol] if yol.is_file() else yol.rglob("*")
+    return sorted({DIL_ADLARI[d.suffix.lower()] for d in dosyalar if d.suffix.lower() in DIL_ADLARI})
+
+
+def _analiz_et_ve_kaydet(
+    yol: Path, taban: Path, proje: str, kurallar, sahip: Kullanici, kaynak_turu: str, kaynak: str
+) -> dict:
     """Motoru çalıştırır, sonuca benzersiz kimlik verir ve depoya kaydeder.
 
     `taban`: bulgulardaki göreli dosya yollarının başladığı klasör. Geçici klasör
@@ -114,20 +123,25 @@ def _analiz_et_ve_kaydet(yol: Path, taban: Path, proje: str, kurallar, sahip: Ku
     for uyari in sonuc["findings"]:
         if uyari["file"] not in dosyalar:
             dosyalar[uyari["file"]] = (taban / uyari["file"]).read_bytes().decode("utf-8", "replace")
-    depo.kaydet(KayitliAnaliz(sonuc=sonuc, dosyalar=dosyalar, sahip_id=sahip.id))
+    depo.kaydet(KayitliAnaliz(
+        sonuc=sonuc, dosyalar=dosyalar, sahip_id=sahip.id,
+        kaynak_turu=kaynak_turu, kaynak=kaynak, diller=_diller(yol),
+    ))
     return sonuc
 
 
-def _zipten_analiz(zip_yolu: Path, klasor: Path, proje: str, kurallar, sahip: Kullanici) -> dict:
-    kaynak = klasor / "kaynak"
-    kaynak.mkdir()
+def _zipten_analiz(
+    zip_yolu: Path, klasor: Path, proje: str, kurallar, sahip: Kullanici, kaynak_turu: str, kaynak: str
+) -> dict:
+    acilan = klasor / "kaynak"
+    acilan.mkdir()
     try:
-        sayi = zip_ac(zip_yolu, kaynak)
+        sayi = zip_ac(zip_yolu, acilan)
     except GuvenlikHatasi as e:
         raise HTTPException(400, str(e)) from None
     if sayi == 0:
         raise HTTPException(400, "Zip içinde hiç .java ya da .kt dosyası yok.")
-    return _analiz_et_ve_kaydet(kaynak, kaynak, proje, kurallar, sahip)
+    return _analiz_et_ve_kaydet(acilan, acilan, proje, kurallar, sahip, kaynak_turu, kaynak)
 
 
 @app.post("/api/analizler")
@@ -151,11 +165,11 @@ def analiz_baslat(
         if uzanti == ".zip":
             zip_yolu = klasor / "yuklenen.zip"
             zip_yolu.write_bytes(_oku_sinirli(dosya, EN_BUYUK_ZIP))
-            return _zipten_analiz(zip_yolu, klasor, proje, kurallar, kullanici)
+            return _zipten_analiz(zip_yolu, klasor, proje, kurallar, kullanici, "yukleme", ad)
         if uzanti in KAYNAK_UZANTILARI:
             yol = klasor / ad
             yol.write_bytes(_oku_sinirli(dosya, EN_BUYUK_KAYNAK))
-            return _analiz_et_ve_kaydet(yol, klasor, proje, kurallar, kullanici)
+            return _analiz_et_ve_kaydet(yol, klasor, proje, kurallar, kullanici, "yukleme", ad)
     raise HTTPException(400, "Yalnızca .zip, .java ve .kt dosyaları kabul edilir.")
 
 
@@ -175,7 +189,32 @@ def github_analiz(istek: GithubIstegi, kullanici: Kullanici = Depends(gecerli_ku
             github.indir(sahip, depo_adi, dal, zip_yolu)
         except GuvenlikHatasi as e:
             raise HTTPException(400, str(e)) from None
-        return _zipten_analiz(zip_yolu, klasor, depo_adi, kurallar, kullanici)
+        kaynak = f"github.com/{sahip}/{depo_adi} · {dal}"
+        return _zipten_analiz(zip_yolu, klasor, depo_adi, kurallar, kullanici, "github", kaynak)
+
+
+# ---------------------------------------------------------------------------
+# Projelerim, Analiz Geçmişi ve Dashboard (yalnızca giriş yapan kullanıcının verisi)
+# ---------------------------------------------------------------------------
+@app.get("/api/projeler")
+def projeler(kullanici: Kullanici = Depends(gecerli_kullanici)) -> list[ozet.ProjeOzeti]:
+    """Kullanıcının projeleri; son analizi en yeni olan başta."""
+    with OturumAc() as oturum:
+        return ozet.projeler(oturum, kullanici.id)
+
+
+@app.get("/api/analizler")
+def analizler(proje: str | None = None, kullanici: Kullanici = Depends(gecerli_kullanici)) -> list[ozet.AnalizOzeti]:
+    """Kullanıcının analizleri, en yeni başta. `proje` verilirse yalnızca o projeninkiler."""
+    with OturumAc() as oturum:
+        return ozet.analizler(oturum, kullanici.id, proje)
+
+
+@app.get("/api/pano")
+def pano(kullanici: Kullanici = Depends(gecerli_kullanici)) -> ozet.Pano:
+    """Dashboard sayıları, koku dağılımı ve son analizler."""
+    with OturumAc() as oturum:
+        return ozet.pano(oturum, kullanici.id, simdi())
 
 
 # ---------------------------------------------------------------------------

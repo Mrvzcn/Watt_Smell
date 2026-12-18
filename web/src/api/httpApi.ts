@@ -1,5 +1,5 @@
 import { SESSION_EXPIRED_EVENT, type Session } from '@/auth/session'
-import type { AnalysisResult, AnalysisStep, Role } from '@/domain/types'
+import type { AnalysisResult, AnalysisStep, AnalysisSummary, Project, ProjectSource, Role, SmellKind } from '@/domain/types'
 import { ApiError, type WattSmellApi } from './types'
 
 /** Sunucuyu beklerken ilerleme adımlarının kaç ms'de bir ilerleyeceği */
@@ -8,9 +8,11 @@ const STEP_MS = 700
 /**
  * Gerçek sunucuya (server/, FastAPI) bağlanan API (Görev 21).
  *
- * Giriş / kayıt, analiz başlatma, sonuç, yok sayma ve düzelt / geri al / indir sunucuya gider.
- * Sunucusu henüz yazılmamış ekranlar (geçmiş, panolar, geri bildirim, admin, ölçümler)
- * `yedek` ile, yani örnek veriyle çalışmaya devam eder; sırayla sunucuya taşınacaklar.
+ * Giriş / kayıt, Dashboard, Projelerim, Analiz Geçmişi, analiz başlatma, sonuç, yok sayma ve
+ * düzelt / geri al / indir sunucuya gider. Sunucusu henüz yazılmamış kısımlar (geri bildirim,
+ * puanlama, admin paneli, ölçümler) `yedek` ile, yani örnek veriyle çalışmaya devam eder.
+ *
+ * Sunucu alan adları Türkçedir (server/ozet.py); burada arayüzün türlerine çevrilir.
  *
  * `tokenAl`: giriş yapınca saklanan token'ı verir; her isteğe `Authorization` başlığıyla eklenir.
  */
@@ -55,6 +57,54 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
 
   return {
     ...yedek,
+    isSample: false,
+
+    async getDashboard() {
+      const p = await json<SunucuPanosu>('/api/pano')
+      return {
+        stats: {
+          projects: p.proje_sayisi,
+          projectsThisMonth: p.bu_ay_proje,
+          analyses: p.analiz_sayisi,
+          analysesThisMonth: p.bu_ay_analiz,
+          smells: p.koku_sayisi,
+          smellsFixed: p.duzeltilen,
+          // Geri bildirim henüz sunucuda saklanmıyor
+          accuracy: null,
+          feedbackCount: 0,
+        },
+        distribution: Object.entries(p.dagilim).map(([smell, count]) => ({ smell: smell as SmellKind, count })),
+        recent: p.son_analizler.map(analizOzeti),
+      }
+    },
+
+    async listProjects() {
+      const projeler = await json<SunucuProjesi[]>('/api/projeler')
+      return projeler.map(
+        (p): Project => ({
+          id: String(p.id),
+          name: p.ad,
+          source: p.kaynak,
+          kind: kaynakTuru(p.kaynak_turu),
+          languages: p.diller,
+          analysisCount: p.analiz_sayisi,
+          openSmells: p.acik_koku,
+          status: 'done',
+          lastAnalysisAt: p.son_analiz_tarihi,
+          latestAnalysisId: p.son_analiz_id,
+        }),
+      )
+    },
+
+    async listHistoryProjects() {
+      const projeler = await json<SunucuProjesi[]>('/api/projeler')
+      return projeler.map((p) => p.ad)
+    },
+
+    async getHistory(project) {
+      const liste = await json<SunucuAnalizOzeti[]>(`/api/analizler?proje=${encodeURIComponent(project)}`)
+      return liste.map(analizOzeti)
+    },
 
     login: (email, password) => oturumAl('/api/hesap/giris', { eposta: email.trim(), sifre: password }),
 
@@ -124,6 +174,58 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
     },
   }
 }
+
+/** server/ozet.py: AnalizOzeti */
+interface SunucuAnalizOzeti {
+  id: string
+  proje: string
+  sira: number
+  kaynak_turu: string
+  kaynak: string
+  tarih: string
+  uyari_sayisi: number
+  duzeltilen: number
+}
+
+/** server/ozet.py: ProjeOzeti */
+interface SunucuProjesi {
+  id: number
+  ad: string
+  kaynak_turu: string
+  kaynak: string
+  diller: string[]
+  analiz_sayisi: number
+  acik_koku: number
+  son_analiz_tarihi: string | null
+  son_analiz_id: string | null
+}
+
+/** server/ozet.py: Pano */
+interface SunucuPanosu {
+  proje_sayisi: number
+  bu_ay_proje: number
+  analiz_sayisi: number
+  bu_ay_analiz: number
+  koku_sayisi: number
+  duzeltilen: number
+  dagilim: Record<string, number>
+  son_analizler: SunucuAnalizOzeti[]
+}
+
+/** Sunucuda "yukleme" (zip ya da tek dosya) ve "github" var; arayüzde yükleme "zip" diye geçer. */
+const kaynakTuru = (tur: string): ProjectSource => (tur === 'github' ? 'github' : 'zip')
+
+const analizOzeti = (a: SunucuAnalizOzeti): AnalysisSummary => ({
+  id: a.id,
+  projectName: a.proje,
+  source: kaynakTuru(a.kaynak_turu),
+  sourceLabel: a.kaynak,
+  version: `#${a.sira}`,
+  createdAt: a.tarih,
+  smellCount: a.uyari_sayisi,
+  fixedCount: a.duzeltilen,
+  status: 'done',
+})
 
 /** Sunucunun giriş / kayıt cevabı (server/hesap.py, OturumCevabi) */
 interface SunucuOturumu {

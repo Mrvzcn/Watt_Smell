@@ -72,8 +72,12 @@ export function DashboardPage() {
             />
             <div className="fu d4 lift flex flex-[1_1_200px] flex-col gap-2.5 rounded-2xl bg-panel p-5 text-white">
               <span className="text-[13px] font-medium text-panel-text">Uyarı doğruluğu</span>
-              <span className="font-display text-[34px] font-bold text-lime">{formatPercent(dash.data.stats.accuracy)}</span>
-              <span className="text-[13px] font-medium text-panel-text">{dash.data.stats.feedbackCount} kullanıcı geri bildirimine göre</span>
+              <span className="font-display text-[34px] font-bold text-lime">
+                {dash.data.stats.accuracy === null ? '–' : formatPercent(dash.data.stats.accuracy)}
+              </span>
+              <span className="text-[13px] font-medium text-panel-text">
+                {dash.data.stats.feedbackCount > 0 ? `${dash.data.stats.feedbackCount} kullanıcı geri bildirimine göre` : 'Henüz geri bildirim yok'}
+              </span>
             </div>
           </div>
 
@@ -150,7 +154,7 @@ export function DashboardPage() {
                   {recent.length === 0 && (
                     <tr>
                       <td colSpan={5} className="text-muted">
-                        “{query}” ile eşleşen analiz yok.
+                        {query.trim() ? `“${query}” ile eşleşen analiz yok.` : 'Henüz analiz yok. İlk analizini “Yeni Analiz” ile başlat.'}
                       </td>
                     </tr>
                   )}

@@ -106,9 +106,96 @@ describe('httpApi', () => {
 
   it('sunucusu olmayan ekranlar örnek veriyle çalışmaya devam eder', async () => {
     const fetch = fakeFetch()
-    const panel = await api().getDashboard()
-    expect(panel.stats.projects).toBeGreaterThan(0)
+    const olcumler = await api().getMeasurements()
+    expect(olcumler.results.length).toBeGreaterThan(0)
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  const ozet = {
+    id: 'a_2',
+    proje: 'uygulama',
+    sira: 2,
+    kaynak_turu: 'github',
+    kaynak: 'github.com/ornek/uygulama · main',
+    tarih: '2026-12-18T21:00:00Z',
+    uyari_sayisi: 3,
+    duzeltilen: 1,
+  }
+
+  it('Dashboard verisini sunucunun panosundan üretir', async () => {
+    const fetch = fakeFetch(
+      jsonCevap({
+        proje_sayisi: 2,
+        bu_ay_proje: 1,
+        analiz_sayisi: 5,
+        bu_ay_analiz: 4,
+        koku_sayisi: 3,
+        duzeltilen: 1,
+        dagilim: { wakelock: 2, location: 0, sensor: 1 },
+        son_analizler: [ozet],
+      }),
+    )
+    const pano = await api().getDashboard()
+    expect((fetch.mock.calls[0] as unknown as [string])[0]).toBe('http://sunucu:8000/api/pano')
+    expect(pano.stats).toEqual({
+      projects: 2,
+      projectsThisMonth: 1,
+      analyses: 5,
+      analysesThisMonth: 4,
+      smells: 3,
+      smellsFixed: 1,
+      accuracy: null,
+      feedbackCount: 0,
+    })
+    expect(pano.distribution).toContainEqual({ smell: 'sensor', count: 1 })
+    expect(pano.recent[0]).toEqual({
+      id: 'a_2',
+      projectName: 'uygulama',
+      source: 'github',
+      sourceLabel: 'github.com/ornek/uygulama · main',
+      version: '#2',
+      createdAt: '2026-12-18T21:00:00Z',
+      smellCount: 3,
+      fixedCount: 1,
+      status: 'done',
+    })
+  })
+
+  it('projeleri ve geçmişi sunucudan alır; yüklemeler "zip" olarak görünür', async () => {
+    const proje = {
+      id: 4,
+      ad: 'uygulama',
+      kaynak_turu: 'yukleme',
+      kaynak: 'uygulama.zip',
+      diller: ['Kotlin'],
+      analiz_sayisi: 2,
+      acik_koku: 1,
+      son_analiz_tarihi: '2026-12-18T21:00:00Z',
+      son_analiz_id: 'a_2',
+    }
+    const fetch = fakeFetch(jsonCevap([proje]), jsonCevap([proje]), jsonCevap([ozet]))
+    const a = api()
+    expect(await a.listProjects()).toEqual([
+      {
+        id: '4',
+        name: 'uygulama',
+        source: 'uygulama.zip',
+        kind: 'zip',
+        languages: ['Kotlin'],
+        analysisCount: 2,
+        openSmells: 1,
+        status: 'done',
+        lastAnalysisAt: '2026-12-18T21:00:00Z',
+        latestAnalysisId: 'a_2',
+      },
+    ])
+    expect(await a.listHistoryProjects()).toEqual(['uygulama'])
+    expect((await a.getHistory('uygulama & co'))[0].version).toBe('#2')
+    expect((fetch.mock.calls[2] as unknown as [string])[0]).toBe('http://sunucu:8000/api/analizler?proje=uygulama%20%26%20co')
+  })
+
+  it('sunucuya bağlıyken "Örnek veri" rozeti gösterilmez', () => {
+    expect(api().isSample).toBe(false)
   })
 
   it('giriş yapar ve sunucunun kullanıcı bilgisini arayüzün biçimine çevirir', async () => {

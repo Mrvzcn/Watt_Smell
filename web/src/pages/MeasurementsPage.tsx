@@ -27,7 +27,8 @@ export function MeasurementsPage() {
       <PageHeader
         title="Enerji Ölçümleri"
         description="Kokulu ve temiz sürümlerin gerçek cihazdaki pil tüketimi."
-        actions={api.isSample && <SampleBadge>Örnek veri · gerçek ölçümler eklenecek</SampleBadge>}
+        // Ölçümler henüz sunucuya bağlanmadı; sunucu açıkken de örnek veridir.
+        actions={<SampleBadge>Örnek veri · gerçek ölçümler eklenecek</SampleBadge>}
       />
 
       {error && <ErrorState error={error} onRetry={reload} />}

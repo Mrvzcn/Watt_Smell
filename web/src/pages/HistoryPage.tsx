@@ -53,6 +53,16 @@ export function HistoryPage() {
       />
 
       {history.error && <ErrorState error={history.error} onRetry={history.reload} />}
+      {projects.error && <ErrorState error={projects.error} onRetry={projects.reload} />}
+      {projects.data?.length === 0 && (
+        <p className="m-0 text-[15px] text-muted">
+          Henüz analiz yok.{' '}
+          <Link to="/analyses/new" className="font-semibold">
+            İlk analizini başlat
+          </Link>
+          , geçmişi burada görürsün.
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-4">
         <Card className="fu-quick d1 flex flex-[2_1_420px] flex-col gap-[18px] p-6">

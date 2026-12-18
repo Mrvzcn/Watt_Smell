@@ -43,7 +43,10 @@ Kod SQLAlchemy ile yazıldığı için SQLite ile PostgreSQL arasında geçiş y
 
 ## Veritabanı (`veritabani.py`, `migrations/`)
 
-İki tablo var: `kullanicilar` ve `analizler` (her analiz onu yapan kullanıcıya bağlı).
+Üç tablo var: `kullanicilar`, `projeler` ve `analizler`. Her analiz onu yapan kullanıcıya ve bir
+projeye bağlıdır; aynı adla (zip adı / depo adı) yapılan analizler aynı projede toplanır.
+Listeler ve pano büyük sonuç JSON'unu okumaz; analiz kaydedilirken tutulan özet sayıları kullanır (`ozet.py`).
+Projenin "açık koku" sayısı ve pano sayıları her projenin **en son** analizine göre hesaplanır.
 Tablolar Alembic migration'larıyla oluşturulur. Bir model değişince:
 
 ```
@@ -78,6 +81,9 @@ python -m server.yonetim kullanici-yap ornek@eposta.com    # admin yetkisini ger
 | GET | `/api/hesap/ben` | Token'ın sahibi olan kullanıcı |
 | POST | `/api/analizler` | Form: `dosya` (.zip en fazla 50 MB, ya da .java/.kt en fazla 1 MB), `kokular` (isteğe bağlı, tekrarlanabilir: wakelock / location / sensor). Proje adı dosya adından alınır |
 | POST | `/api/analizler/github` | JSON: `{"url": "https://github.com/kullanici/depo", "dal": "main", "kokular": ["wakelock"]}`. Proje adı depo adıdır |
+| GET | `/api/projeler` | Kullanıcının projeleri (Projelerim): analiz sayısı, açık koku, diller, son analiz |
+| GET | `/api/analizler?proje=ad` | Kullanıcının analizleri, en yeni başta (Analiz Geçmişi). `proje` isteğe bağlı |
+| GET | `/api/pano` | Dashboard: sayılar, koku dağılımı, son 5 analiz |
 | GET | `/api/analizler/son` | Kullanıcının en son analizinin kimliği: `{"analysis_id": "a_..."}` ya da `null` |
 | GET | `/api/analizler/{id}` | Kayıtlı analiz sonucu |
 | POST / DELETE | `/api/analizler/{id}/uyarilar/{uyari}/duzeltme` | Düzeltmeyi uygula / geri al (motordaki Command kalıbı). `204` |
@@ -104,7 +110,6 @@ Testler geçici bir SQLite veritabanı kullanır; geliştirme veritabanına doku
 
 ## Sonraki görevler
 
-- Projelerim, Analiz Geçmişi ve Dashboard'u kullanıcının analizlerinden üretmek
 - Geri bildirim ("Doğru mu?") ve analiz puanlamasını kaydetmek
 - Admin paneli: kullanıcı listesi, rol değiştirme (`yetki.admin_gerekli`)
 - Yayına alma (Görev 27): PostgreSQL ve `JWT_GIZLI_ANAHTAR` ortam değişkeni olarak verilir

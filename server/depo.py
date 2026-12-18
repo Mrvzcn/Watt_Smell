@@ -4,13 +4,14 @@ Sunucunun geri kalanı yalnızca `AnalizDeposu` arayüzünü bilir; analizlerin 
 durduğunu (veritabanı, bellek...) bilmez. Görev 21'de analizler bellekte tutuluyordu;
 artık veritabanında (`VeritabaniDeposu`) duruyor, sunucu yeniden başlasa da kaybolmuyor.
 """
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
-from server.veritabani import AnalizKaydi
+from server.veritabani import AnalizKaydi, Proje
 
 
 @dataclass
@@ -18,6 +19,9 @@ class KayitliAnaliz:
     sonuc: dict                          # ortak veri biçimindeki analiz sonucu
     dosyalar: dict[str, str]             # uyarı çıkan dosyaların metni: {"app/X.kt": "..."}
     sahip_id: int                        # analizi yapan kullanıcı
+    kaynak_turu: str = "yukleme"         # "yukleme" (zip / tek dosya) | "github"
+    kaynak: str = ""                     # "uygulama.zip" ya da "github.com/sahip/depo · main"
+    diller: list[str] = field(default_factory=list)      # taranan dosyaların dilleri: ["Java", "Kotlin"]
     uygulanan: set[str] = field(default_factory=set)     # düzeltmesi uygulanan uyarılar
     yok_sayilan: set[str] = field(default_factory=set)   # yok sayılan uyarılar
 
@@ -43,12 +47,28 @@ class VeritabaniDeposu:
         self._oturum_ac = oturum_ac
 
     def kaydet(self, analiz: KayitliAnaliz) -> None:
+        """Analizi kaydeder. Kullanıcının bu adda projesi yoksa oluşturur, varsa ona ekler."""
+        ad = analiz.sonuc["project"]
+        proje_kaynagi = analiz.kaynak.split(" · ")[0]   # dal bilgisi projede değil analizde durur
+        bulgular = analiz.sonuc["findings"]
         with self._oturum_ac.begin() as oturum:
+            proje = oturum.scalars(select(Proje).where(Proje.sahip_id == analiz.sahip_id, Proje.ad == ad)).first()
+            if proje is None:
+                proje = Proje(sahip_id=analiz.sahip_id, ad=ad, kaynak_turu=analiz.kaynak_turu, kaynak=proje_kaynagi)
+                oturum.add(proje)
+                oturum.flush()   # proje.id'nin oluşması için
+            else:
+                proje.kaynak_turu, proje.kaynak = analiz.kaynak_turu, proje_kaynagi
             oturum.add(
                 AnalizKaydi(
                     id=analiz.kimlik,
                     sahip_id=analiz.sahip_id,
-                    proje=analiz.sonuc["project"],
+                    proje_id=proje.id,
+                    kaynak_turu=analiz.kaynak_turu,
+                    kaynak=analiz.kaynak,
+                    diller=analiz.diller,
+                    uyari_sayisi=len(bulgular),
+                    koku_dagilimi=dict(Counter(b["smell"] for b in bulgular)),
                     sonuc=analiz.sonuc,
                     dosyalar=analiz.dosyalar,
                     uygulanan=sorted(analiz.uygulanan),
@@ -86,6 +106,9 @@ def _alana(kayit: AnalizKaydi) -> KayitliAnaliz:
         sonuc=kayit.sonuc,
         dosyalar=kayit.dosyalar,
         sahip_id=kayit.sahip_id,
+        kaynak_turu=kayit.kaynak_turu,
+        kaynak=kayit.kaynak,
+        diller=list(kayit.diller or []),
         uygulanan=set(kayit.uygulanan or []),
         yok_sayilan=set(kayit.yok_sayilan or []),
     )

@@ -126,7 +126,8 @@ export interface Dashboard {
     analysesThisMonth: number
     smells: number
     smellsFixed: number
-    accuracy: number
+    /** Geri bildirimlere göre uyarı doğruluğu (0–1); henüz geri bildirim yoksa null */
+    accuracy: number | null
     feedbackCount: number
   }
   distribution: { smell: SmellKind; count: number }[]

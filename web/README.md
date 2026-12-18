@@ -62,13 +62,13 @@ Ekranlar veriyi yalnızca `src/api/types.ts` içindeki `WattSmellApi` arayüzün
 copy .env.example .env      # sonra .env içinde: VITE_API_URL=http://localhost:8000
 ```
 
-- `VITE_API_URL` doluysa: **giriş / kayıt**, analiz başlatma (zip / GitHub), sonuç, yok sayma, düzelt / geri al ve
+- `VITE_API_URL` doluysa: **giriş / kayıt**, Dashboard, Projelerim, Analiz Geçmişi, analiz başlatma (zip / GitHub), sonuç, yok sayma, düzelt / geri al ve
   **düzeltilmiş dosyanın tamamını indirme** sunucuda yapılır. Sunucu önce çalıştırılmalı (`../server/README.md`).
 - Girişte sunucunun verdiği token `src/auth/session.ts` ile tarayıcıda saklanır ve her isteğe
   `Authorization` başlığıyla eklenir. Sunucu token'ı reddederse (`401`) kullanıcı çıkış yapmış olur.
 - Boşsa (ya da `.env` yoksa): her şey `mockApi` örnek verisiyle çalışır; sunucu gerekmez.
-- Panolar, projeler, geçmiş, geri bildirim, admin paneli ve ölçümler her iki durumda da şimdilik
-  örnek veridir; sırayla sunucuya taşınacak. Bu yüzden Dashboard ve Ölçümler'de "Örnek veri" rozeti kalır.
+- Geri bildirim, puanlama, admin paneli ve ölçümler her iki durumda da şimdilik örnek veridir;
+  sırayla sunucuya taşınacak. Ölçümler sayfasında "Örnek veri" rozeti bu yüzden hep görünür.
 - `.env` değişince `npm run dev` yeniden başlatılmalıdır.
 
 Analiz sonucunun biçimi `../docs/sample-result.json` ile aynıdır ve site bu dosyayı doğrudan okur.

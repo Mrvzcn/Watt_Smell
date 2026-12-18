@@ -5,7 +5,7 @@ oluşturulur (server/migrations). Laravel'deki Eloquent model + migration ikilis
 """
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, create_engine
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from server.ayarlar import ayarlar
@@ -32,13 +32,33 @@ class Kullanici(Taban):
     son_giris: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class Proje(Taban):
+    """Bir kullanıcının projesi. Aynı adla (zip adı / depo adı) yapılan analizler aynı projeye eklenir."""
+
+    __tablename__ = "projeler"
+    __table_args__ = (UniqueConstraint("sahip_id", "ad", name="uq_projeler_sahip_ad"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sahip_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id", ondelete="CASCADE"), index=True)
+    ad: Mapped[str] = mapped_column(String(200))
+    kaynak_turu: Mapped[str] = mapped_column(String(10))   # "yukleme" | "github" (son analize göre)
+    kaynak: Mapped[str] = mapped_column(String(300))       # "uygulama.zip" ya da "github.com/sahip/depo"
+    olusturulma: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=simdi)
+
+
 class AnalizKaydi(Taban):
     __tablename__ = "analizler"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)   # "a_..." (sonuc.analysis_id)
     sahip_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id", ondelete="CASCADE"), index=True)
-    proje: Mapped[str] = mapped_column(String(200))
+    proje_id: Mapped[int] = mapped_column(ForeignKey("projeler.id", ondelete="CASCADE"), index=True)
     olusturulma: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=simdi, index=True)
+    kaynak_turu: Mapped[str] = mapped_column(String(10), default="yukleme")   # "yukleme" | "github"
+    kaynak: Mapped[str] = mapped_column(String(300), default="")             # "uygulama.zip", "github.com/a/b · main"
+    diller: Mapped[list] = mapped_column(JSON, default=list)                  # ["Java", "Kotlin"]
+    # Listeler ve panolar her seferinde büyük sonuç JSON'unu okumasın diye özet sayılar ayrıca tutulur.
+    uyari_sayisi: Mapped[int] = mapped_column(Integer, default=0)
+    koku_dagilimi: Mapped[dict] = mapped_column(JSON, default=dict)           # {"wakelock": 2, "sensor": 1}
     sonuc: Mapped[dict] = mapped_column(JSON)                 # ortak veri biçimindeki sonuç
     dosyalar: Mapped[dict] = mapped_column(JSON)              # uyarı çıkan dosyaların metni
     uygulanan: Mapped[list] = mapped_column(JSON, default=list)

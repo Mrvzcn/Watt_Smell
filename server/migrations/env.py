@@ -12,12 +12,21 @@ def cevrimdisi() -> None:
         context.run_migrations()
 
 
+def _calistir(baglanti) -> None:
+    # render_as_batch: SQLite'ta sütun değiştirmek için gerekli (PostgreSQL'i etkilemez).
+    context.configure(connection=baglanti, target_metadata=hedef, render_as_batch=True)
+    with context.begin_transaction():
+        context.run_migrations()
+
+
 def cevrimici() -> None:
+    # Testler kendi bağlantılarını verebilir (server/tests/test_migration.py).
+    verilen = context.config.attributes.get("connection")
+    if verilen is not None:
+        _calistir(verilen)
+        return
     with motor.connect() as baglanti:
-        # render_as_batch: SQLite'ta sütun değiştirmek için gerekli (PostgreSQL'i etkilemez).
-        context.configure(connection=baglanti, target_metadata=hedef, render_as_batch=True)
-        with context.begin_transaction():
-            context.run_migrations()
+        _calistir(baglanti)
 
 
 if context.is_offline_mode():
