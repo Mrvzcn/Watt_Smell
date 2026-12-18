@@ -1,0 +1,112 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import sample from '@docs/sample-result.json'
+import type { AnalysisResult } from '@/domain/types'
+import { createHttpApi } from './httpApi'
+import { createMockApi } from './mockApi'
+import { ApiError } from './types'
+
+const result = sample as AnalysisResult
+
+/** Sahte fetch: her çağrıyı kaydeder ve verilen cevabı döndürür. */
+function fakeFetch(...cevaplar: Response[]) {
+  const fn = vi.fn(async () => cevaplar.shift() ?? new Response(null, { status: 500 }))
+  vi.stubGlobal('fetch', fn)
+  return fn
+}
+const jsonCevap = (veri: unknown, status = 200) =>
+  new Response(JSON.stringify(veri), { status, headers: { 'Content-Type': 'application/json' } })
+
+const api = () => createHttpApi('http://sunucu:8000/', createMockApi())
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+describe('httpApi', () => {
+  it('zip yükler, seçilen kokuları gönderir ve adımları sonuna kadar bildirir', async () => {
+    const fetch = fakeFetch(jsonCevap({ ...result, analysis_id: 'a_1' }))
+    const adimlar: number[] = []
+    const file = new File(['PK'], 'uygulama.zip', { type: 'application/zip' })
+
+    const r = await api().startAnalysis({ source: { kind: 'zip', file }, smells: ['wakelock', 'sensor'] }, (i) =>
+      adimlar.push(i),
+    )
+
+    expect(r).toEqual({ analysisId: 'a_1', findingCount: result.findings.length })
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('http://sunucu:8000/api/analizler')
+    const body = init.body as FormData
+    expect((body.get('dosya') as File).name).toBe('uygulama.zip')
+    expect(body.getAll('kokular')).toEqual(['wakelock', 'sensor'])
+    expect(adimlar[0]).toBe(0)
+    expect(adimlar.at(-1)).toBe(5)
+  })
+
+  it('GitHub deposunu JSON ile gönderir', async () => {
+    const fetch = fakeFetch(jsonCevap({ ...result, analysis_id: 'a_2' }))
+    await api().startAnalysis(
+      { source: { kind: 'github', url: 'https://github.com/a/b', branch: 'dev' }, smells: ['location'] },
+      () => {},
+    )
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('http://sunucu:8000/api/analizler/github')
+    expect(JSON.parse(init.body as string)).toEqual({ url: 'https://github.com/a/b', dal: 'dev', kokular: ['location'] })
+  })
+
+  it('sunucunun Türkçe hata mesajını gösterir', async () => {
+    fakeFetch(jsonCevap({ detail: 'Zip içinde klasör dışına çıkan yol var: ../x.java' }, 400))
+    const file = new File(['PK'], 'kotu.zip')
+    const hata = await api()
+      .startAnalysis({ source: { kind: 'zip', file }, smells: ['wakelock'] }, () => {})
+      .catch((e: unknown) => e)
+    expect(hata).toBeInstanceOf(ApiError)
+    expect((hata as ApiError).message).toContain('klasör dışına')
+    expect((hata as ApiError).status).toBe(400)
+  })
+
+  it('sunucu kapalıysa anlaşılır hata verir', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    await expect(api().getAnalysis('a_1')).rejects.toThrow('Sunucuya bağlanılamadı')
+  })
+
+  it('düzeltilmiş dosyayı adıyla indirir', async () => {
+    const fetch = fakeFetch(
+      new Response('package x\n', {
+        headers: { 'Content-Disposition': "attachment; filename*=UTF-8''KonumTakibi.kt" },
+      }),
+    )
+    const { blob, filename } = await api().downloadFixedFile('a_1', 'f2')
+    expect(filename).toBe('KonumTakibi.kt')
+    expect(await blob.text()).toBe('package x\n')
+    const [url] = fetch.mock.calls[0] as unknown as [string]
+    expect(url).toBe('http://sunucu:8000/api/analizler/a_1/uyarilar/f2/duzeltilmis-dosya')
+  })
+
+  it('düzelt / geri al ve yok say doğru adreslere gider', async () => {
+    const yanit = () => new Response(null, { status: 204 })
+    const fetch = fakeFetch(yanit(), yanit(), yanit(), yanit())
+    const a = api()
+    await a.applyFix('a_1', 'f1')
+    await a.undoFix('a_1', 'f1')
+    await a.setIgnored('a_1', 'f3', true)
+    await a.setIgnored('a_1', 'f3', false)
+    const cagrilar = fetch.mock.calls.map((c) => {
+      const [url, init] = c as unknown as [string, RequestInit]
+      return `${init.method} ${url.replace('http://sunucu:8000', '')}`
+    })
+    expect(cagrilar).toEqual([
+      'POST /api/analizler/a_1/uyarilar/f1/duzeltme',
+      'DELETE /api/analizler/a_1/uyarilar/f1/duzeltme',
+      'PUT /api/analizler/a_1/uyarilar/f3/yok-say',
+      'DELETE /api/analizler/a_1/uyarilar/f3/yok-say',
+    ])
+  })
+
+  it('sunucusu olmayan ekranlar örnek veriyle çalışmaya devam eder', async () => {
+    const fetch = fakeFetch()
+    const panel = await api().getDashboard()
+    expect(panel.stats.projects).toBeGreaterThan(0)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+})

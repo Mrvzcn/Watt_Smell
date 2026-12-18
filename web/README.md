@@ -56,9 +56,18 @@ src/
 ## Sunucuya bağlama (Görev 21)
 
 Ekranlar veriyi yalnızca `src/api/types.ts` içindeki `WattSmellApi` arayüzünden alır.
-Sunucu hazır olunca bu arayüzü `fetch` ile uygulayan bir `httpApi` yazıp `src/api/index.ts`
-içinde `createMockApi()` yerine onu seçmek yeterli; ekranlarda değişiklik gerekmez.
-Sunucu adresi `.env` dosyasında `VITE_API_URL` olarak tutulur (`.env.example`'a bakın, `.env` depoya girmez).
+`src/api/httpApi.ts` bu arayüzü `fetch` ile gerçek sunucuya (`../server/`) bağlar.
+
+```
+copy .env.example .env      # sonra .env içinde: VITE_API_URL=http://localhost:8000
+```
+
+- `VITE_API_URL` doluysa: analiz başlatma (zip / GitHub), sonuç, yok sayma, düzelt / geri al ve
+  **düzeltilmiş dosyanın tamamını indirme** sunucuda yapılır. Sunucu önce çalıştırılmalı (`../server/README.md`).
+- Boşsa (ya da `.env` yoksa): her şey `mockApi` örnek verisiyle çalışır; sunucu gerekmez.
+- Giriş, panolar, geçmiş, geri bildirim ve ölçümler her iki durumda da şimdilik örnek veridir
+  (veritabanı görevi ve Görev 26). Bu yüzden Dashboard ve Ölçümler'de "Örnek veri" rozeti kalır.
+- `.env` değişince `npm run dev` yeniden başlatılmalıdır.
 
 Analiz sonucunun biçimi `../docs/sample-result.json` ile aynıdır ve site bu dosyayı doğrudan okur.
 Arayüz, `before` parçasının hangi satırdan başladığını kaynağı açan çağrıya (`acquire(`,
@@ -68,7 +77,8 @@ Arayüz, `before` parçasının hangi satırdan başladığını kaynağı açan
 ## Bilinen sınırlar (örnek veri aşaması)
 
 - Rol denetimi arayüzde yalnızca görünürlük içindir; asıl yetki denetimi sunucuda yapılmalı.
-- Zip boyutu ve GitHub adresi istemcide ön kontrolden geçer; asıl güvenlik kontrolü (boyut, `../` yolları) sunucuda yapılmalı.
+- Zip boyutu ve GitHub adresi istemcide ön kontrolden geçer; asıl güvenlik kontrolü sunucuda yapılır (Görev 18).
 - PDF rapor, şifre sıfırlama, GitHub ile giriş, kullanıcı daveti sunucu bağlanınca açılacak; şimdilik bilgi mesajı gösterir.
-- “Dosyayı indir” şimdilik yalnızca düzeltilmiş kod parçasını indirir; sunucu tüm dosyayı döndürecek.
+- “Dosyayı indir” örnek veride yalnızca düzeltilmiş parçayı indirir; sunucuya bağlıyken dosyanın tamamı iner.
+- Sunucu analizleri şimdilik bellekte tutar: sunucu yeniden başlayınca eski analiz adresleri “bulunamadı” der.
 - Ölçüm sayfasındaki sayılar örnektir; Kişi 3'ün CSV sonuçları gelince `getMeasurements` bunlarla doldurulur.

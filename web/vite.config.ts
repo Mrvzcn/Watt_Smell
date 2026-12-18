@@ -22,5 +22,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Testler her zaman örnek veriyle çalışır: web/.env'de VITE_API_URL dolu olsa bile
+    // gerçek sunucuya istek atılmaz (sunucu açık olmasa da testler geçer).
+    env: { VITE_API_URL: '' },
   },
 })

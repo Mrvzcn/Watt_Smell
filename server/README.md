@@ -30,11 +30,23 @@ Deneme sayfası: http://127.0.0.1:8000/docs
 | Yöntem | Adres | Açıklama |
 |---|---|---|
 | GET | `/api/saglik` | Sunucu ayakta mı? |
-| POST | `/api/analizler` | Form alanı: `dosya` (.zip en fazla 50 MB, ya da .java/.kt en fazla 1 MB). Proje adı dosya adından alınır |
-| POST | `/api/analizler/github` | JSON: `{"url": "https://github.com/kullanici/depo", "dal": "main"}`. Proje adı depo adıdır |
+| POST | `/api/analizler` | Form: `dosya` (.zip en fazla 50 MB, ya da .java/.kt en fazla 1 MB), `kokular` (isteğe bağlı, tekrarlanabilir: wakelock / location / sensor). Proje adı dosya adından alınır |
+| POST | `/api/analizler/github` | JSON: `{"url": "https://github.com/kullanici/depo", "dal": "main", "kokular": ["wakelock"]}`. Proje adı depo adıdır |
+| GET | `/api/analizler/son` | En son analizin kimliği: `{"analysis_id": "a_..."}` ya da `null` |
+| GET | `/api/analizler/{id}` | Kayıtlı analiz sonucu |
+| POST / DELETE | `/api/analizler/{id}/uyarilar/{uyari}/duzeltme` | Düzeltmeyi uygula / geri al (motordaki Command kalıbı). `204` |
+| GET | `/api/analizler/{id}/uyarilar/{uyari}/duzeltilmis-dosya` | Düzeltmesi uygulanmış dosyanın tamamı (indirme) |
+| GET | `/api/analizler/{id}/yok-sayilanlar` | Yok sayılan uyarıların kimlikleri |
+| PUT / DELETE | `/api/analizler/{id}/uyarilar/{uyari}/yok-say` | Uyarıyı yok say / geri al. `204` |
 
-Cevap: ortak veri biçiminde (`docs/veri-bicimi.md`) analiz sonucu.
-Hata kodları: `400` yanlış uzantı, boş dosya, kötü zip ya da geçersiz GitHub adresi (`detail` alanında Türkçe açıklama), `413` dosya çok büyük.
+Analiz cevabı ortak veri biçimindedir (`docs/veri-bicimi.md`); `analysis_id` sunucu tarafından
+benzersiz verilir.
+
+**Saklama (Görev 21, `depo.py`):** Analizler Repository kalıbıyla `AnalizDeposu` üzerinden saklanır.
+Şimdilik `BellekDeposu` kullanılır: son 100 analiz ve yalnızca uyarı çıkan dosyaların metni bellekte
+tutulur, **sunucu yeniden başlayınca silinir.** Veritabanı görevinde aynı metotları SQLAlchemy ile
+gerçekleyen bir sınıf yazılıp `main.py` içindeki `depo = ...` satırı değiştirilecek.
+Hata kodları (`detail` alanında Türkçe açıklama): `400` yanlış uzantı, boş dosya, kötü zip, geçersiz GitHub adresi ya da düzeltmesi olmayan uyarı; `404` analiz / uyarı bulunamadı; `409` düzeltme dosyaya uygulanamadı; `413` dosya çok büyük.
 
 ## Testler
 
@@ -44,4 +56,4 @@ pytest server/tests
 
 ## Sonraki görevler
 
-- Görev 21: web arayüzünün örnek verisini bu sunucuya bağlamak
+- Veritabanı ve giriş: `BellekDeposu` yerine PostgreSQL, kullanıcılar ve JWT
