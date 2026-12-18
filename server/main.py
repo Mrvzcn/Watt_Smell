@@ -1,4 +1,4 @@
-"""WattSmell sunucusu (Görev 9, Görev 18).
+"""WattSmell sunucusu (Görev 9, 18, 21).
 
 Web arayüzünden gelen kodu analiz motoruna (engine/) verir ve sonucu ortak veri
 biçiminde (docs/veri-bicimi.md, sürüm 1.0) JSON olarak döndürür.
@@ -12,20 +12,28 @@ GÜVENLİK: Yüklenen kod hiçbir zaman derlenmez veya çalıştırılmaz. Motor
 yalnızca metin olarak okur. Zip'ler server/guvenlik.py ile kontrol edilerek açılır.
 Her şey geçici bir klasörde yapılır ve analiz biter bitmez silinir.
 
+Analizler `server/depo.py` içindeki depoda saklanır (şimdilik bellekte). Sonuç sayfası,
+düzelt / geri al ve düzeltilmiş dosyayı indirme bu kayıtlar üzerinden çalışır.
+
 Çalıştırma (depo kökünden):
     uvicorn server.main:app --reload
 Deneme sayfası: http://127.0.0.1:8000/docs
 """
 import tempfile
+import uuid
 from pathlib import Path
+from urllib.parse import quote
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from engine.analiz import MOTOR_SURUMU, analiz_et
+from engine.duzeltme import DuzeltmeHatasi, DuzeltmeKomutu
+from engine.kurallar import TUM_KURALLAR
 from engine.parser import DILLER
 from server import github
+from server.depo import AnalizDeposu, BellekDeposu, KayitliAnaliz
 from server.guvenlik import EN_BUYUK_ZIP, GuvenlikHatasi, zip_ac
 
 EN_BUYUK_KAYNAK = 1 * 1024 * 1024   # tek .java / .kt dosyası
@@ -34,8 +42,11 @@ KAYNAK_UZANTILARI = set(DILLER)     # {".java", ".kt"}
 app = FastAPI(
     title="WattSmell API",
     description="Android kodundaki enerji kokularını bulan analiz motorunun web arayüzü.",
-    version="0.2.0",
+    version="0.3.0",
 )
+
+# Veritabanı görevinde yalnızca bu satır değişecek (Repository kalıbı).
+depo: AnalizDeposu = BellekDeposu()
 
 # Web arayüzü (Vite) farklı bir portta çalışıyor; tarayıcı bu adreslerden gelen
 # isteklere izin versin diye CORS ayarı gerekir.
@@ -44,12 +55,26 @@ app.add_middleware(
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_methods=["*"],
     allow_headers=["*"],
+    # Tarayıcı, indirilen dosyanın adını bu başlıktan okuyabilsin diye.
+    expose_headers=["Content-Disposition"],
 )
 
 
 class GithubIstegi(BaseModel):
     url: str
     dal: str = "main"
+    kokular: list[str] | None = None   # boşsa hepsi
+
+
+def _kurallar(kokular: list[str] | None):
+    """Kullanıcının seçtiği kokuların kurallarını döndürür (boşsa hepsi)."""
+    if not kokular:
+        return TUM_KURALLAR
+    bilinen = {k.koku for k in TUM_KURALLAR}
+    bilinmeyen = set(kokular) - bilinen
+    if bilinmeyen:
+        raise HTTPException(400, f"Bilinmeyen koku: {', '.join(sorted(bilinmeyen))}")
+    return [k for k in TUM_KURALLAR if k.koku in kokular]
 
 
 @app.get("/api/saglik")
@@ -68,7 +93,25 @@ def _oku_sinirli(dosya: UploadFile, sinir: int) -> bytes:
     return icerik
 
 
-def _zipten_analiz(zip_yolu: Path, klasor: Path, proje: str) -> dict:
+def _analiz_et_ve_kaydet(yol: Path, taban: Path, proje: str, kurallar) -> dict:
+    """Motoru çalıştırır, sonuca benzersiz kimlik verir ve depoya kaydeder.
+
+    `taban`: bulgulardaki göreli dosya yollarının başladığı klasör. Geçici klasör
+    silinmeden önce uyarı çıkan dosyaların metni okunup saklanır; düzeltilmiş
+    dosyayı indirmek için bunlar gerekir.
+    """
+    sonuc = analiz_et(yol, proje=proje, kurallar=kurallar)
+    # Motorun kimliği saniyeye göre; aynı saniyedeki iki analiz çakışmasın.
+    sonuc["analysis_id"] = "a_" + uuid.uuid4().hex[:12]
+    dosyalar = {}
+    for uyari in sonuc["findings"]:
+        if uyari["file"] not in dosyalar:
+            dosyalar[uyari["file"]] = (taban / uyari["file"]).read_bytes().decode("utf-8", "replace")
+    depo.kaydet(KayitliAnaliz(sonuc=sonuc, dosyalar=dosyalar))
+    return sonuc
+
+
+def _zipten_analiz(zip_yolu: Path, klasor: Path, proje: str, kurallar) -> dict:
     kaynak = klasor / "kaynak"
     kaynak.mkdir()
     try:
@@ -77,12 +120,13 @@ def _zipten_analiz(zip_yolu: Path, klasor: Path, proje: str) -> dict:
         raise HTTPException(400, str(e)) from None
     if sayi == 0:
         raise HTTPException(400, "Zip içinde hiç .java ya da .kt dosyası yok.")
-    return analiz_et(kaynak, proje=proje)
+    return _analiz_et_ve_kaydet(kaynak, kaynak, proje, kurallar)
 
 
 @app.post("/api/analizler")
 def analiz_baslat(
     dosya: UploadFile = File(..., description="Analiz edilecek .zip, .java ya da .kt dosyası"),
+    kokular: list[str] | None = Form(None, description="Aranacak kokular: wakelock, location, sensor (boşsa hepsi)"),
 ) -> dict:
     """Yüklenen dosyayı analiz eder ve sonucu ortak veri biçiminde döndürür.
 
@@ -92,17 +136,18 @@ def analiz_baslat(
     ad = Path((dosya.filename or "").replace("\\", "/")).name
     uzanti = Path(ad).suffix.lower()
     proje = Path(ad).stem
+    kurallar = _kurallar(kokular)
 
     with tempfile.TemporaryDirectory(prefix="wattsmell_") as gecici:
         klasor = Path(gecici)
         if uzanti == ".zip":
             zip_yolu = klasor / "yuklenen.zip"
             zip_yolu.write_bytes(_oku_sinirli(dosya, EN_BUYUK_ZIP))
-            return _zipten_analiz(zip_yolu, klasor, proje)
+            return _zipten_analiz(zip_yolu, klasor, proje, kurallar)
         if uzanti in KAYNAK_UZANTILARI:
             yol = klasor / ad
             yol.write_bytes(_oku_sinirli(dosya, EN_BUYUK_KAYNAK))
-            return analiz_et(yol, proje=proje)
+            return _analiz_et_ve_kaydet(yol, klasor, proje, kurallar)
     raise HTTPException(400, "Yalnızca .zip, .java ve .kt dosyaları kabul edilir.")
 
 
@@ -110,15 +155,111 @@ def analiz_baslat(
 def github_analiz(istek: GithubIstegi) -> dict:
     """Herkese açık bir GitHub deposunu indirir ve analiz eder. Proje adı depo adıdır."""
     try:
-        sahip, depo, dal = github.adresi_coz(istek.url, istek.dal)
+        sahip, depo_adi, dal = github.adresi_coz(istek.url, istek.dal)
     except GuvenlikHatasi as e:
         raise HTTPException(400, str(e)) from None
+    kurallar = _kurallar(istek.kokular)
 
     with tempfile.TemporaryDirectory(prefix="wattsmell_") as gecici:
         klasor = Path(gecici)
         zip_yolu = klasor / "depo.zip"
         try:
-            github.indir(sahip, depo, dal, zip_yolu)
+            github.indir(sahip, depo_adi, dal, zip_yolu)
         except GuvenlikHatasi as e:
             raise HTTPException(400, str(e)) from None
-        return _zipten_analiz(zip_yolu, klasor, depo)
+        return _zipten_analiz(zip_yolu, klasor, depo_adi, kurallar)
+
+
+# ---------------------------------------------------------------------------
+# Kayıtlı analizler (Görev 21)
+# ---------------------------------------------------------------------------
+def _analiz(kimlik: str) -> KayitliAnaliz:
+    analiz = depo.getir(kimlik)
+    if analiz is None:
+        raise HTTPException(404, "Analiz bulunamadı. Sunucu yeniden başlatıldıysa analizi tekrar çalıştırın.")
+    return analiz
+
+
+def _uyari(analiz: KayitliAnaliz, uyari_id: str) -> dict:
+    uyari = analiz.uyari(uyari_id)
+    if uyari is None:
+        raise HTTPException(404, "Uyarı bulunamadı.")
+    return uyari
+
+
+def _duzeltilmis_metin(analiz: KayitliAnaliz, uyari: dict) -> str:
+    """Uyarının düzeltmesini dosyanın tamamına uygular (motordaki Command kalıbıyla)."""
+    if not uyari.get("fix") or uyari.get("after") is None:
+        raise HTTPException(400, "Bu uyarı için düzeltme önerisi yok.")
+    with tempfile.TemporaryDirectory(prefix="wattsmell_") as gecici:
+        yol = Path(gecici) / "dosya"
+        yol.write_bytes(analiz.dosyalar[uyari["file"]].encode("utf-8"))
+        try:
+            DuzeltmeKomutu.bulgudan(str(yol), uyari).uygula()
+        except DuzeltmeHatasi as e:
+            raise HTTPException(409, f"Düzeltme uygulanamadı: {e}") from None
+        return yol.read_bytes().decode("utf-8")
+
+
+@app.get("/api/analizler/son")
+def son_analiz() -> dict:
+    """En son yapılan analizin kimliği (menüdeki "Analiz Sonuçları" bağlantısı için)."""
+    analiz = depo.son()
+    return {"analysis_id": analiz.kimlik if analiz else None}
+
+
+@app.get("/api/analizler/{kimlik}")
+def analiz_getir(kimlik: str) -> dict:
+    return _analiz(kimlik).sonuc
+
+
+@app.post("/api/analizler/{kimlik}/uyarilar/{uyari_id}/duzeltme", status_code=204)
+def duzeltme_uygula(kimlik: str, uyari_id: str) -> Response:
+    """Düzeltmeyi uygular. Önce dosyada gerçekten uygulanabildiği denetlenir."""
+    analiz = _analiz(kimlik)
+    _duzeltilmis_metin(analiz, _uyari(analiz, uyari_id))
+    analiz.uygulanan.add(uyari_id)
+    return Response(status_code=204)
+
+
+@app.delete("/api/analizler/{kimlik}/uyarilar/{uyari_id}/duzeltme", status_code=204)
+def duzeltme_geri_al(kimlik: str, uyari_id: str) -> Response:
+    analiz = _analiz(kimlik)
+    _uyari(analiz, uyari_id)
+    analiz.uygulanan.discard(uyari_id)
+    return Response(status_code=204)
+
+
+@app.get("/api/analizler/{kimlik}/uyarilar/{uyari_id}/duzeltilmis-dosya")
+def duzeltilmis_dosya(kimlik: str, uyari_id: str) -> Response:
+    """Düzeltmesi uygulanmış dosyanın tamamını indirir."""
+    analiz = _analiz(kimlik)
+    uyari = _uyari(analiz, uyari_id)
+    metin = _duzeltilmis_metin(analiz, uyari)
+    ad = Path(uyari["file"]).name
+    return Response(
+        content=metin.encode("utf-8"),
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(ad)}"},
+    )
+
+
+@app.get("/api/analizler/{kimlik}/yok-sayilanlar")
+def yok_sayilanlar(kimlik: str) -> list[str]:
+    return sorted(_analiz(kimlik).yok_sayilan)
+
+
+@app.put("/api/analizler/{kimlik}/uyarilar/{uyari_id}/yok-say", status_code=204)
+def yok_say(kimlik: str, uyari_id: str) -> Response:
+    analiz = _analiz(kimlik)
+    _uyari(analiz, uyari_id)
+    analiz.yok_sayilan.add(uyari_id)
+    return Response(status_code=204)
+
+
+@app.delete("/api/analizler/{kimlik}/uyarilar/{uyari_id}/yok-say", status_code=204)
+def yok_saymayi_kaldir(kimlik: str, uyari_id: str) -> Response:
+    analiz = _analiz(kimlik)
+    _uyari(analiz, uyari_id)
+    analiz.yok_sayilan.discard(uyari_id)
+    return Response(status_code=204)
