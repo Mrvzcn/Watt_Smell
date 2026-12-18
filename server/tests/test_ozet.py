@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from server import github, ozet
+from server import geri_bildirim, github, ozet
 from server.main import app
 from server.veritabani import OturumAc
 from server.yetki import gecerli_kullanici
@@ -107,7 +107,7 @@ def test_pano():
 def test_bu_ay_sayilari_ay_basindan_itibaren():
     zip_yukle("uygulama.zip", {"a/Kokulu.java": KOKULU_JAVA})
     with OturumAc() as oturum:
-        gelecek_ay = ozet.pano(oturum, 1, datetime(2999, 1, 15, tzinfo=timezone.utc))
+        gelecek_ay = ozet.pano(oturum, 1, datetime(2999, 1, 15, tzinfo=timezone.utc), geri_bildirim.isabet(oturum))
     assert gelecek_ay.analiz_sayisi == 1 and gelecek_ay.bu_ay_analiz == 0 and gelecek_ay.bu_ay_proje == 0
 
 

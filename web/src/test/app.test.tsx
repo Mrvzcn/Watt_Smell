@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp, testUser } from './renderApp'
@@ -9,21 +9,25 @@ describe('yetki ve menü', () => {
     expect(await screen.findByRole('heading', { name: 'Tekrar hoş geldin' })).toBeInTheDocument()
   })
 
-  it('Admin Paneli yalnızca admin rolüne görünür', async () => {
+  it('Kullanıcılar ve Geri Bildirimler yalnızca admin rolüne görünür', async () => {
     renderApp('/dashboard')
     const nav = await screen.findByRole('navigation', { name: 'Ana menü' })
+    expect(within(nav).queryByText('Kullanıcılar')).not.toBeInTheDocument()
+    expect(within(nav).queryByText('Geri Bildirimler')).not.toBeInTheDocument()
+  })
+
+  it('admin menüde Kullanıcılar ve Geri Bildirimler görür, Admin Paneli yoktur', async () => {
+    renderApp('/dashboard', { ...testUser, role: 'admin' })
+    const nav = await screen.findByRole('navigation', { name: 'Ana menü' })
+    expect(within(nav).getByText('Kullanıcılar')).toBeInTheDocument()
+    expect(within(nav).getByText('Geri Bildirimler')).toBeInTheDocument()
     expect(within(nav).queryByText('Admin Paneli')).not.toBeInTheDocument()
   })
 
-  it('admin menüde Admin Paneli görür', async () => {
-    renderApp('/dashboard', { ...testUser, role: 'admin' })
-    const nav = await screen.findByRole('navigation', { name: 'Ana menü' })
-    expect(within(nav).getByText('Admin Paneli')).toBeInTheDocument()
-  })
-
-  it('kullanıcı /admin adresine girerse Dashboard açılır', async () => {
-    renderApp('/admin')
+  it('kullanıcı /users adresine girerse Dashboard açılır', async () => {
+    renderApp('/users')
     expect(await screen.findByRole('heading', { name: /Merhaba, Merve/ })).toBeInTheDocument()
+    expect(await screen.findByText('Projelerindeki enerji kokularının genel durumu.')).toBeInTheDocument()
   })
 })
 
@@ -40,6 +44,57 @@ describe('Analiz Sonuçları', () => {
 
     await user.click(screen.getAllByRole('button', { name: 'Uyarı doğru' })[0])
     expect(screen.getByText('1 / 6 uyarı değerlendirildi')).toBeInTheDocument()
+  })
+
+  it('oylar ve puan sayfa yeniden açılınca geri gelir', async () => {
+    const user = userEvent.setup()
+    renderApp(A)
+    expect(await screen.findAllByRole('article')).toHaveLength(6)
+    await user.click(screen.getAllByRole('button', { name: 'Uyarı doğru' })[0])
+    await user.click(screen.getByRole('button', { name: 'Analizi değerlendir' }))
+    await user.click(screen.getByRole('radio', { name: '4 yıldız' }))
+    await user.click(screen.getByRole('button', { name: 'Gönder' }))
+    expect(await screen.findByText('Teşekkürler!')).toBeInTheDocument()
+    cleanup()
+
+    renderApp(A)
+    expect(await screen.findByText('1 / 6 uyarı değerlendirildi')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Uyarı doğru' })[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Değerlendirmen: 4/5' })).toBeInTheDocument()
+  })
+
+  it('👎 sonrası "Neden yanlış?" sorulur, neden kaydedilir ve geri gelir', async () => {
+    const user = userEvent.setup()
+    renderApp(A)
+    expect(await screen.findAllByRole('article')).toHaveLength(6)
+    // 👍'de sorulmaz
+    await user.click(screen.getAllByRole('button', { name: 'Uyarı doğru' })[0])
+    expect(screen.queryByRole('group', { name: 'Neden yanlış?' })).not.toBeInTheDocument()
+
+    await user.click(screen.getAllByRole('button', { name: 'Yanlış uyarı' })[1])
+    const box = screen.getByRole('group', { name: 'Neden yanlış?' })
+    expect(within(box).getByRole('button', { name: 'Kaydet' })).toBeDisabled()
+    await user.click(within(box).getByRole('button', { name: 'Bilinçli kullanım' }))
+    await user.type(within(box).getByLabelText('Açıklama (isteğe bağlı)'), 'Navigasyon ekranı')
+    await user.click(within(box).getByRole('button', { name: 'Kaydet' }))
+    expect(await screen.findByText('Bilinçli kullanım')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Neden yanlış?' })).not.toBeInTheDocument()
+    cleanup()
+
+    renderApp(A)
+    expect(await screen.findByText('Bilinçli kullanım')).toBeInTheDocument()
+    expect(screen.getByText('· Navigasyon ekranı')).toBeInTheDocument()
+  })
+
+  it('"Şimdi değil" kutuyu kapatır, oy kalır', async () => {
+    const user = userEvent.setup()
+    renderApp(A)
+    expect(await screen.findAllByRole('article')).toHaveLength(6)
+    await user.click(screen.getAllByRole('button', { name: 'Yanlış uyarı' })[0])
+    await user.click(screen.getByRole('button', { name: 'Şimdi değil' }))
+    expect(screen.queryByRole('group', { name: 'Neden yanlış?' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Yanlış uyarı' })[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Neden yanlış olduğunu ekle' })).toBeInTheDocument()
   })
 
   it('şüpheli uyarı yok sayılır ve geri alınır', async () => {
@@ -85,5 +140,55 @@ describe('Analiz Sonuçları', () => {
     renderApp(A + '/fix/f4')
     expect(await screen.findByRole('heading', { name: 'Düzeltme önerisi yok' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Düzeltmeyi uygula' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Admin sayfaları', () => {
+  const admin = { ...testUser, role: 'admin' as const }
+
+  it("admin'in Dashboard'u sistem genel bakışıdır", async () => {
+    renderApp('/dashboard', admin)
+    expect(await screen.findByText('Kural isabeti')).toBeInTheDocument()
+    expect(screen.getByText('Yanlış uyarı nedenleri')).toBeInTheDocument()
+    expect(screen.getByText(/Sistemin genel durumu/)).toBeInTheDocument()
+    expect(screen.queryByText('Projelerindeki enerji kokularının genel durumu.')).not.toBeInTheDocument()
+  })
+
+  it('menüden Kullanıcılar ve Geri Bildirimler açılır; eski adres yönlenir', async () => {
+    const user = userEvent.setup()
+    const router = renderApp('/dashboard', admin)
+    const nav = await screen.findByRole('navigation', { name: 'Ana menü' })
+    await user.click(within(nav).getByText('Geri Bildirimler'))
+    expect(router.state.location.pathname).toBe('/feedback')
+    expect(await screen.findByText('Uyarı geri bildirimleri')).toBeInTheDocument()
+    await user.click(within(nav).getByText('Kullanıcılar'))
+    expect(router.state.location.pathname).toBe('/users')
+    expect(await screen.findByText('Kullanıcılar ve roller')).toBeInTheDocument()
+    cleanup()
+
+    const r2 = renderApp('/admin/kullanicilar', admin)
+    expect(await screen.findByText('Kullanıcılar ve roller')).toBeInTheDocument()
+    expect(r2.state.location.pathname).toBe('/users')
+  })
+
+  it('geri bildirimler varsayılan olarak yalnızca yanlışları gösterir, filtrelenir', async () => {
+    const user = userEvent.setup()
+    renderApp('/feedback', admin)
+    expect(await screen.findByText('Güncellemeler PlayerActivity.onStop içinde durduruluyor.')).toBeInTheDocument()
+    expect(screen.queryByText('👍 Doğru')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Uyarıyı aç' })[0]).toHaveAttribute('href', '/analyses/a_8f3c/fix/f2')
+
+    await user.click(screen.getByRole('button', { name: 'Tümü' }))
+    expect(await screen.findAllByText('👍 Doğru')).toHaveLength(2)
+    expect(screen.getByText('Değerlendirmeler')).toBeInTheDocument()
+  })
+
+  it('kullanıcıyı devre dışı bırakır', async () => {
+    const user = userEvent.setup()
+    renderApp('/users', admin)
+    const row = (await screen.findByText('test@ornek.edu.tr')).closest('tr')!
+    await user.click(within(row).getByRole('button', { name: 'Devre dışı bırak' }))
+    expect(await within(row).findByText('Pasif')).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Etkinleştir' })).toBeInTheDocument()
   })
 })

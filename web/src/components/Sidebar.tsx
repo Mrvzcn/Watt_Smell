@@ -5,7 +5,7 @@ import { initials } from '@/lib/format'
 import { Icon, type IconName } from './Icon'
 import { LogoMark } from './Logo'
 
-export type NavId = 'dashboard' | 'projects' | 'new' | 'results' | 'fix' | 'measure' | 'history' | 'reports' | 'admin' | 'settings'
+export type NavId = 'dashboard' | 'projects' | 'new' | 'results' | 'measure' | 'history' | 'reports' | 'users' | 'feedback' | 'settings'
 
 interface NavItem {
   id: NavId
@@ -21,11 +21,11 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'projects', label: 'Projelerim', to: '/projects', icon: 'folder' },
   { id: 'new', label: 'Yeni Analiz', to: '/analyses/new', icon: 'upload' },
   { id: 'results', label: 'Analiz Sonuçları', to: '/analyses/latest', icon: 'search' },
-  { id: 'fix', label: 'Otomatik Düzeltme', to: '/analyses/latest/fix', icon: 'code' },
   { id: 'measure', label: 'Enerji Ölçümleri', to: '/measurements', icon: 'bolt', tag: 'P1' },
   { id: 'history', label: 'Analiz Geçmişi', to: '/history', icon: 'clock', tag: 'P1' },
   { id: 'reports', label: 'Raporlar', to: '/reports', icon: 'report', tag: 'P1' },
-  { id: 'admin', label: 'Admin Paneli', to: '/admin', icon: 'shield', adminOnly: true },
+  { id: 'users', label: 'Kullanıcılar', to: '/users', icon: 'users', adminOnly: true },
+  { id: 'feedback', label: 'Geri Bildirimler', to: '/feedback', icon: 'thumbUp', adminOnly: true },
   { id: 'settings', label: 'Ayarlar', to: '/settings', icon: 'sliders', tag: 'P2' },
 ]
 
@@ -34,19 +34,20 @@ export function activeNav(pathname: string): NavId | null {
   if (pathname.startsWith('/dashboard')) return 'dashboard'
   if (pathname.startsWith('/projects')) return 'projects'
   if (pathname === '/analyses/new') return 'new'
-  if (/^\/analyses\/[^/]+\/fix/.test(pathname)) return 'fix'
+  // Düzeltme sayfası (/analyses/:id/fix/:uyari) bir analiz sonucunun alt sayfasıdır.
   if (pathname.startsWith('/analyses/')) return 'results'
   if (pathname.startsWith('/measurements')) return 'measure'
   if (pathname.startsWith('/history')) return 'history'
   if (pathname.startsWith('/reports')) return 'reports'
-  if (pathname.startsWith('/admin')) return 'admin'
+  if (pathname.startsWith('/users')) return 'users'
+  if (pathname.startsWith('/feedback')) return 'feedback'
   if (pathname.startsWith('/settings')) return 'settings'
   return null
 }
 
 /**
  * Koyu yan menü. Geniş ekranda solda sabit durur, telefonda üstte yatay kayan menüye dönüşür.
- * Admin Paneli yalnızca admin rolüne görünür.
+ * Kullanıcılar ve Geri Bildirimler yalnızca admin rolüne görünür.
  */
 export function Sidebar() {
   const { user, logout } = useAuth()

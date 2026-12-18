@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Icon } from './Icon'
 import { Modal } from './Modal'
+import type { Rating } from '@/domain/types'
 import { cx } from '@/lib/cx'
 
 const TEXTS = ['', 'Hiç memnun değilim', 'Pek memnun değilim', 'Fena değil', 'Memnunum', 'Çok memnunum']
@@ -9,26 +10,32 @@ interface Props {
   open: boolean
   onClose: () => void
   onSubmit: (stars: number, comment: string) => Promise<void>
+  /** Daha önce verilen puan; varsa form onunla açılır ve gönderilince güncellenir */
+  initial?: Rating | null
 }
 
 /**
  * "Analizi değerlendir": 5 yıldız + yorum, gönderince teşekkür animasyonu.
  * Her açılışta temiz başlaması için yalnızca açıkken bağlanmalı (`{open && <RatingModal …/>}`).
  */
-export function RatingModal({ open, onClose, onSubmit }: Props) {
-  const [stars, setStars] = useState(0)
+export function RatingModal({ open, onClose, onSubmit, initial }: Props) {
+  const [stars, setStars] = useState(initial?.stars ?? 0)
   const [hover, setHover] = useState(0)
-  const [comment, setComment] = useState('')
+  const [comment, setComment] = useState(initial?.comment ?? '')
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   const send = async () => {
     if (!stars || busy) return
     setBusy(true)
+    setError('')
     try {
       await onSubmit(stars, comment.trim())
       setSent(true)
       setComment('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Puan kaydedilemedi.')
     } finally {
       setBusy(false)
     }
@@ -84,6 +91,11 @@ export function RatingModal({ open, onClose, onSubmit }: Props) {
               className="box-border w-full resize-y rounded-xl border border-field px-3 py-2.5 text-sm font-normal outline-none focus:border-brand focus:shadow-[0_0_0_4px_rgba(15,122,74,.14)]"
             />
           </label>
+          {error && (
+            <p role="alert" className="m-0 text-sm font-semibold text-high-strong">
+              {error}
+            </p>
+          )}
           <button
             type="button"
             onClick={send}

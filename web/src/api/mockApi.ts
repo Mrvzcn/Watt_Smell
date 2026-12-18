@@ -1,5 +1,5 @@
 import { SMELLS } from '@/domain/smells'
-import type { AnalysisResult, AnalysisStep, User, Vote } from '@/domain/types'
+import type { AnalysisResult, AnalysisStep, FalseDetail, User, Vote } from '@/domain/types'
 import { fileName } from '@/lib/findings'
 import { formatBytes } from '@/lib/format'
 import * as data from './mockData'
@@ -12,6 +12,8 @@ const STEP_MS = 900
 /** Örnek veriyle çalışan, sunucusuz uygulama. Durum yalnızca bellekte tutulur. */
 export function createMockApi(): WattSmellApi {
   const feedback = new Map<string, Vote>()
+  const reasons = new Map<string, FalseDetail>()
+  const ratings = new Map<string, { stars: number; comment: string }>()
   const applied = new Set<string>()
   const ignored = new Set<string>()
   const users = data.adminUsers.map((u) => ({ ...u }))
@@ -107,14 +109,24 @@ export function createMockApi(): WattSmellApi {
       return r
     },
 
-    async sendFeedback(analysisId, findingId, vote) {
+    async getFeedback(analysisId) {
+      const prefix = `${analysisId}/`
+      const own = <T,>(m: Map<string, T>) =>
+        Object.fromEntries([...m].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]))
+      return { votes: own(feedback), reasons: own(reasons), rating: ratings.get(analysisId) ?? null }
+    },
+
+    async sendFeedback(analysisId, findingId, vote, detail) {
       const key = `${analysisId}/${findingId}`
       if (vote) feedback.set(key, vote)
       else feedback.delete(key)
+      if (vote === 'down') reasons.set(key, { reason: detail?.reason ?? null, note: detail?.note.trim() ?? '' })
+      else reasons.delete(key)
     },
 
-    async rateAnalysis() {
+    async rateAnalysis(analysisId, stars, comment) {
       await wait(LATENCY * 2)
+      ratings.set(analysisId, { stars, comment })
     },
 
     async listIgnored(analysisId) {
@@ -175,16 +187,31 @@ export function createMockApi(): WattSmellApi {
       return data.adminOverview
     },
 
+    async listAdminFeedback(filter = {}) {
+      await wait(LATENCY)
+      return data.adminFeedback.filter((g) => (!filter.smell || g.smell === filter.smell) && (!filter.vote || g.vote === filter.vote))
+    },
+
+    async listAdminRatings() {
+      await wait(LATENCY)
+      return data.adminRatings
+    },
+
     async listUsers() {
       await wait(LATENCY)
       return users.map((u) => ({ ...u }))
     },
 
-    async setUserRole(userId, role) {
+    async updateUser(userId, change) {
       await wait(LATENCY)
       const u = users.find((x) => x.id === userId)
       if (!u) throw new ApiError('Kullanıcı bulunamadı.', 404)
-      u.role = role
+      const removesAdmin = u.role === 'admin' && u.active && (change.role === 'user' || change.active === false)
+      if (removesAdmin && users.filter((x) => x.role === 'admin' && x.active).length <= 1) {
+        throw new ApiError('Son aktif admin kaldırılamaz.', 400)
+      }
+      Object.assign(u, change)
+      return { ...u }
     },
   }
 }

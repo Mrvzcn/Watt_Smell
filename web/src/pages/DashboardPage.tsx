@@ -7,10 +7,40 @@ import { StatusPill } from '@/components/StatusPill'
 import { BarRow, ButtonLink, Card, CardHeader, ErrorState, GREEN_SCALE, LoadingState, SampleBadge, TextLink } from '@/components/ui'
 import { SMELLS } from '@/domain/smells'
 import { useAsync } from '@/hooks/useAsync'
+import { SystemOverview } from '@/pages/admin/SystemOverview'
 import { cx } from '@/lib/cx'
 import { firstName, formatChange, formatDate, formatPercent } from '@/lib/format'
 
+/** Admin sistemin genelini görür; kullanıcı kendi projelerinin özetini. */
 export function DashboardPage() {
+  const { user } = useAuth()
+  return user?.role === 'admin' ? <AdminDashboard /> : <UserDashboard />
+}
+
+function AdminDashboard() {
+  const { user } = useAuth()
+  return (
+    <>
+      <div className="fu flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <span className="self-start rounded-md bg-lime px-2 py-1 text-[11px] font-bold tracking-[.08em] text-ink">ADMIN</span>
+          <h1 className="m-0 font-display text-[34px] font-bold tracking-[-0.02em]">Merhaba, {user ? firstName(user.name) : ''}</h1>
+          <p className="m-0 text-[15px] text-muted">Sistemin genel durumu: kullanıcılar, analizler ve kuralların isabeti.</p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          {api.isSample && <SampleBadge />}
+          <ButtonLink to="/analyses/new">
+            <Icon name="plus" size={16} strokeWidth={2.2} />
+            Yeni Analiz
+          </ButtonLink>
+        </div>
+      </div>
+      <SystemOverview />
+    </>
+  )
+}
+
+function UserDashboard() {
   const { user } = useAuth()
   const [query, setQuery] = useState('')
   const dash = useAsync(() => api.getDashboard(), [])

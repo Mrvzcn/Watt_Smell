@@ -34,7 +34,7 @@ from engine.analiz import MOTOR_SURUMU, analiz_et
 from engine.duzeltme import DuzeltmeHatasi, DuzeltmeKomutu
 from engine.kurallar import TUM_KURALLAR
 from engine.parser import DILLER
-from server import github, hesap, ozet
+from server import admin, geri_bildirim, github, hesap, ozet
 from server.ayarlar import ayarlar
 from server.depo import AnalizDeposu, KayitliAnaliz, VeritabaniDeposu
 from server.guvenlik import EN_BUYUK_ZIP, GuvenlikHatasi, zip_ac
@@ -55,6 +55,7 @@ app = FastAPI(
 depo: AnalizDeposu = VeritabaniDeposu(OturumAc)
 
 app.include_router(hesap.router)
+app.include_router(admin.router)
 
 # Web arayüzü (Vite) farklı bir portta çalışıyor; tarayıcı bu adreslerden gelen
 # isteklere izin versin diye CORS ayarı gerekir.
@@ -212,9 +213,12 @@ def analizler(proje: str | None = None, kullanici: Kullanici = Depends(gecerli_k
 
 @app.get("/api/pano")
 def pano(kullanici: Kullanici = Depends(gecerli_kullanici)) -> ozet.Pano:
-    """Dashboard sayıları, koku dağılımı ve son analizler."""
+    """Dashboard sayıları, koku dağılımı, son analizler ve uyarı doğruluğu.
+
+    Uyarı doğruluğu kullanıcının kendi verisi değil, aracın isabetidir: tüm kullanıcıların oylarından hesaplanır.
+    """
     with OturumAc() as oturum:
-        return ozet.pano(oturum, kullanici.id, simdi())
+        return ozet.pano(oturum, kullanici.id, simdi(), geri_bildirim.isabet(oturum))
 
 
 # ---------------------------------------------------------------------------
@@ -225,6 +229,17 @@ def _analiz(kimlik: str, kullanici: Kullanici) -> KayitliAnaliz:
     analiz = depo.getir(kimlik)
     if analiz is None or (analiz.sahip_id != kullanici.id and kullanici.rol != "admin"):
         raise HTTPException(404, "Analiz bulunamadı.")
+    return analiz
+
+
+def _kendi_analizi(kimlik: str, kullanici: Kullanici) -> KayitliAnaliz:
+    """Değiştiren işlemler (düzeltme, yok sayma, oy, puan) yalnızca analizi yapan kişiye açıktır.
+
+    Admin başkasının analizini görebilir (geri bildirimleri incelemek için) ama değiştiremez.
+    """
+    analiz = _analiz(kimlik, kullanici)
+    if analiz.sahip_id != kullanici.id:
+        raise HTTPException(403, "Bu işlemi yalnızca analizi yapan kişi yapabilir.")
     return analiz
 
 
@@ -264,7 +279,7 @@ def analiz_getir(kimlik: str, kullanici: Kullanici = Depends(gecerli_kullanici))
 @app.post("/api/analizler/{kimlik}/uyarilar/{uyari_id}/duzeltme", status_code=204)
 def duzeltme_uygula(kimlik: str, uyari_id: str, kullanici: Kullanici = Depends(gecerli_kullanici)) -> Response:
     """Düzeltmeyi uygular. Önce dosyada gerçekten uygulanabildiği denetlenir."""
-    analiz = _analiz(kimlik, kullanici)
+    analiz = _kendi_analizi(kimlik, kullanici)
     _duzeltilmis_metin(analiz, _uyari(analiz, uyari_id))
     analiz.uygulanan.add(uyari_id)
     depo.guncelle(analiz)
@@ -273,7 +288,7 @@ def duzeltme_uygula(kimlik: str, uyari_id: str, kullanici: Kullanici = Depends(g
 
 @app.delete("/api/analizler/{kimlik}/uyarilar/{uyari_id}/duzeltme", status_code=204)
 def duzeltme_geri_al(kimlik: str, uyari_id: str, kullanici: Kullanici = Depends(gecerli_kullanici)) -> Response:
-    analiz = _analiz(kimlik, kullanici)
+    analiz = _kendi_analizi(kimlik, kullanici)
     _uyari(analiz, uyari_id)
     analiz.uygulanan.discard(uyari_id)
     depo.guncelle(analiz)
@@ -301,7 +316,7 @@ def yok_sayilanlar(kimlik: str, kullanici: Kullanici = Depends(gecerli_kullanici
 
 @app.put("/api/analizler/{kimlik}/uyarilar/{uyari_id}/yok-say", status_code=204)
 def yok_say(kimlik: str, uyari_id: str, kullanici: Kullanici = Depends(gecerli_kullanici)) -> Response:
-    analiz = _analiz(kimlik, kullanici)
+    analiz = _kendi_analizi(kimlik, kullanici)
     _uyari(analiz, uyari_id)
     analiz.yok_sayilan.add(uyari_id)
     depo.guncelle(analiz)
@@ -310,8 +325,50 @@ def yok_say(kimlik: str, uyari_id: str, kullanici: Kullanici = Depends(gecerli_k
 
 @app.delete("/api/analizler/{kimlik}/uyarilar/{uyari_id}/yok-say", status_code=204)
 def yok_saymayi_kaldir(kimlik: str, uyari_id: str, kullanici: Kullanici = Depends(gecerli_kullanici)) -> Response:
-    analiz = _analiz(kimlik, kullanici)
+    analiz = _kendi_analizi(kimlik, kullanici)
     _uyari(analiz, uyari_id)
     analiz.yok_sayilan.discard(uyari_id)
     depo.guncelle(analiz)
+    return Response(status_code=204)
+
+
+# ---------------------------------------------------------------------------
+# Geri bildirim ("Doğru mu?") ve analiz puanı
+# ---------------------------------------------------------------------------
+@app.get("/api/analizler/{kimlik}/geri-bildirim")
+def geri_bildirim_getir(kimlik: str, kullanici: Kullanici = Depends(gecerli_kullanici)) -> geri_bildirim.AnalizGeriBildirimi:
+    """Analizdeki oylar ve verilen puan (sayfa yenilenince geri yüklemek için)."""
+    _analiz(kimlik, kullanici)
+    with OturumAc() as oturum:
+        return geri_bildirim.analizin(oturum, kimlik)
+
+
+@app.put("/api/analizler/{kimlik}/uyarilar/{uyari_id}/geri-bildirim", status_code=204)
+def oy_ver(
+    kimlik: str, uyari_id: str, istek: geri_bildirim.OyIstegi, kullanici: Kullanici = Depends(gecerli_kullanici)
+) -> Response:
+    """Uyarı doğru mu? `{"oy": "up"}` doğru, `{"oy": "down"}` yanlış alarm.
+
+    Yanlış alarmda isteğe bağlı neden (baska_yerde, bilincli, yanlis_okuma, diger) ve açıklama (en fazla 500 karakter).
+    """
+    uyari = _uyari(_kendi_analizi(kimlik, kullanici), uyari_id)
+    with OturumAc() as oturum:
+        geri_bildirim.oy_ver(oturum, kimlik, uyari, kullanici.id, istek)
+    return Response(status_code=204)
+
+
+@app.delete("/api/analizler/{kimlik}/uyarilar/{uyari_id}/geri-bildirim", status_code=204)
+def oyu_geri_al(kimlik: str, uyari_id: str, kullanici: Kullanici = Depends(gecerli_kullanici)) -> Response:
+    uyari = _uyari(_kendi_analizi(kimlik, kullanici), uyari_id)
+    with OturumAc() as oturum:
+        geri_bildirim.oy_ver(oturum, kimlik, uyari, kullanici.id, None)
+    return Response(status_code=204)
+
+
+@app.put("/api/analizler/{kimlik}/puan", status_code=204)
+def puan_ver(kimlik: str, istek: geri_bildirim.PuanIstegi, kullanici: Kullanici = Depends(gecerli_kullanici)) -> Response:
+    """Analizi değerlendir: 1–5 yıldız ve isteğe bağlı yorum (en fazla 1000 karakter). Tekrar verilirse güncellenir."""
+    _kendi_analizi(kimlik, kullanici)
+    with OturumAc() as oturum:
+        geri_bildirim.puan_ver(oturum, kimlik, kullanici.id, istek)
     return Response(status_code=204)

@@ -5,7 +5,9 @@ oluşturulur (server/migrations). Laravel'deki Eloquent model + migration ikilis
 """
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, create_engine
+from sqlalchemy import (
+    JSON, Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, create_engine,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from server.ayarlar import ayarlar
@@ -65,6 +67,40 @@ class AnalizKaydi(Taban):
     yok_sayilan: Mapped[list] = mapped_column(JSON, default=list)
     # Not: dosya metinleri büyük olabilir; PostgreSQL'de JSON sütunu bunları sorunsuz taşır.
 
+
+
+class GeriBildirim(Taban):
+    """Bir uyarı için "Doğru mu?" oyu. Kuralların isabetini ölçmek için kullanılır."""
+
+    __tablename__ = "geri_bildirimler"
+    __table_args__ = (CheckConstraint("oy IN ('up', 'down')", name="ck_geri_bildirimler_oy"),)
+
+    analiz_id: Mapped[str] = mapped_column(ForeignKey("analizler.id", ondelete="CASCADE"), primary_key=True)
+    uyari_id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id", ondelete="CASCADE"), index=True)
+    oy: Mapped[str] = mapped_column(String(4))          # "up" (doğru) | "down" (yanlış alarm)
+    koku: Mapped[str] = mapped_column(String(20), index=True)   # kural başına isabet için
+    kural: Mapped[str] = mapped_column(String(100))
+    # Admin panelinde uyarının yerini göstermek için (analizin büyük sonuç JSON'unu okumadan)
+    dosya: Mapped[str] = mapped_column(String(500), default="")
+    satir: Mapped[int] = mapped_column(Integer, default=0)
+    # Yalnızca "down" (yanlış alarm) oylarında: neden ve isteğe bağlı açıklama
+    neden: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    aciklama: Mapped[str] = mapped_column(Text, default="")
+    tarih: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=simdi)
+
+
+class Puan(Taban):
+    """"Analizi değerlendir": analiz başına bir puan (1–5 yıldız) ve isteğe bağlı yorum."""
+
+    __tablename__ = "puanlar"
+    __table_args__ = (CheckConstraint("yildiz BETWEEN 1 AND 5", name="ck_puanlar_yildiz"),)
+
+    analiz_id: Mapped[str] = mapped_column(ForeignKey("analizler.id", ondelete="CASCADE"), primary_key=True)
+    kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id", ondelete="CASCADE"), index=True)
+    yildiz: Mapped[int] = mapped_column(Integer)
+    yorum: Mapped[str] = mapped_column(Text, default="")
+    tarih: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=simdi)
 
 def motor_olustur(url: str):
     # SQLite, bağlantının farklı iş parçacıklarından kullanılmasına izin versin diye.

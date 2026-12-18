@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from engine.kurallar import TUM_KURALLAR
+from server.geri_bildirim import Isabet
 from server.veritabani import AnalizKaydi, Proje
 
 SON_ANALIZ_SAYISI = 5
@@ -54,6 +55,8 @@ class Pano(BaseModel):
     duzeltilen: int
     dagilim: dict[str, int]
     son_analizler: list[AnalizOzeti]
+    dogruluk: float | None      # tüm kullanıcıların oylarına göre uyarı doğruluğu (0–1); oy yoksa None
+    geri_bildirim_sayisi: int
 
 
 # Yalnızca küçük sütunlar okunur
@@ -122,7 +125,7 @@ def analizler(oturum: Session, sahip_id: int, proje_adi: str | None = None) -> l
     return sonuc
 
 
-def pano(oturum: Session, sahip_id: int, simdi: datetime) -> Pano:
+def pano(oturum: Session, sahip_id: int, simdi: datetime, isabet: Isabet) -> Pano:
     projeler_, analizler_ = _veriler(oturum, sahip_id)
     ay_basi = simdi.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     sonlar = [liste[-1] for liste in analizler_.values() if liste]
@@ -139,4 +142,6 @@ def pano(oturum: Session, sahip_id: int, simdi: datetime) -> Pano:
         duzeltilen=sum(len(s.uygulanan or []) for s in sonlar),
         dagilim={k.koku: dagilim.get(k.koku, 0) for k in TUM_KURALLAR},
         son_analizler=analizler(oturum, sahip_id)[:SON_ANALIZ_SAYISI],
+        dogruluk=isabet.dogruluk,
+        geri_bildirim_sayisi=isabet.oy_sayisi,
     )

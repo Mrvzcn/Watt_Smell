@@ -43,7 +43,7 @@ Kod SQLAlchemy ile yazıldığı için SQLite ile PostgreSQL arasında geçiş y
 
 ## Veritabanı (`veritabani.py`, `migrations/`)
 
-Üç tablo var: `kullanicilar`, `projeler` ve `analizler`. Her analiz onu yapan kullanıcıya ve bir
+Tablolar: `kullanicilar`, `projeler`, `analizler`, `geri_bildirimler` ve `puanlar`. Her analiz onu yapan kullanıcıya ve bir
 projeye bağlıdır; aynı adla (zip adı / depo adı) yapılan analizler aynı projede toplanır.
 Listeler ve pano büyük sonuç JSON'unu okumaz; analiz kaydedilirken tutulan özet sayıları kullanır (`ozet.py`).
 Projenin "açık koku" sayısı ve pano sayıları her projenin **en son** analizine göre hesaplanır.
@@ -56,6 +56,32 @@ alembic -c server/alembic.ini upgrade head                              # uygula
 
 Üretilen dosya `server/migrations/versions/` altına gelir; kontrol edip modelle birlikte commit'lenir.
 CI, migration'ların modellerle uyumlu olduğunu `alembic check` ile denetler.
+
+## Geri bildirim ve puan (`geri_bildirim.py`)
+
+- Kullanıcı her uyarı için "Doğru mu?" sorusuna oy verir. Oy, uyarının kokusu ve kuralıyla birlikte saklanır;
+  böylece hangi kuralın ne kadar isabetli olduğu ölçülebilir.
+- Dashboard'daki **Uyarı doğruluğu** = doğru oyları / tüm oylar. Aracın isabetini gösterdiği için
+  tüm kullanıcıların oylarından hesaplanır; hiç oy yoksa boş (`null`) döner.
+- "Yanlış" (`down`) oyuna isteğe bağlı **neden** (`baska_yerde`, `bilincli`, `yanlis_okuma`, `diger`) ve en fazla
+  500 karakterlik **açıklama** eklenebilir. Oy "doğru"ya dönerse neden silinir. Uyarının dosyası ve satırı da
+  oyla birlikte saklanır (admin sayfalarında göstermek için).
+- Oy ve puanı yalnızca analizi yapan kişi verebilir (admin başkasının analizini görebilir ama oylayamaz, `403`).
+  Düzeltme uygula / geri al ve yok say da aynı kurala uyar.
+
+## Admin uç noktaları (`admin.py`)
+
+Webde: admin'in Dashboard'u = `/ozet`, Kullanıcılar sayfası = `/kullanicilar`, Geri Bildirimler sayfası = `/geri-bildirimler` + `/degerlendirmeler`.
+
+Tüm uç noktalar `/api/admin/` altındadır ve `admin_gerekli` ile korunur (admin olmayan `403` alır).
+
+| Yöntem | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/admin/ozet` | Kullanıcı / analiz sayısı, yanlış alarm oranı, ortalama yıldız, kural başına isabet ve yanlış nedenleri |
+| GET | `/api/admin/geri-bildirimler?koku=&oy=` | Oylar (kim, proje, kural, dosya:satır, oy, neden, açıklama), en yeni 200 |
+| GET | `/api/admin/degerlendirmeler` | Yıldızlar ve yorumlar, en yeni 200 |
+| GET | `/api/admin/kullanicilar` | Kullanıcılar: rol, durum, proje / analiz sayısı, son giriş |
+| PATCH | `/api/admin/kullanicilar/{id}` | `{"rol": "user"\|"admin", "aktif": true\|false}`. Admin kendini değiştiremez, son aktif admin kaldırılamaz (`400`) |
 
 ## Giriş ve yetki (`hesap.py`, `yetki.py`, `yonetim.py`)
 
@@ -90,6 +116,9 @@ python -m server.yonetim kullanici-yap ornek@eposta.com    # admin yetkisini ger
 | GET | `/api/analizler/{id}/uyarilar/{uyari}/duzeltilmis-dosya` | Düzeltmesi uygulanmış dosyanın tamamı (indirme) |
 | GET | `/api/analizler/{id}/yok-sayilanlar` | Yok sayılan uyarıların kimlikleri |
 | PUT / DELETE | `/api/analizler/{id}/uyarilar/{uyari}/yok-say` | Uyarıyı yok say / geri al. `204` |
+| PUT / DELETE | `/api/analizler/{id}/uyarilar/{uyari}/geri-bildirim` | "Doğru mu?" oyu: `{"oy": "up"}` doğru, `{"oy": "down", "neden"?, "aciklama"?}` yanlış alarm / oyu geri al. `204` |
+| PUT | `/api/analizler/{id}/puan` | Analizi değerlendir: `{"yildiz": 1-5, "yorum": "..."}` (yorum en fazla 1000 karakter). Tekrar verilirse güncellenir. `204` |
+| GET | `/api/analizler/{id}/geri-bildirim` | Analizdeki oylar, yanlış nedenleri ve puan: `{"oylar": {"f1": "up"}, "nedenler": {"f2": {"neden", "aciklama"}}, "puan": {"yildiz", "yorum"} \| null}` |
 
 `/api/saglik` ve `/api/hesap/kayit`, `/api/hesap/giris` dışındaki tüm uç noktalar giriş ister.
 Analiz cevabı ortak veri biçimindedir (`docs/veri-bicimi.md`); `analysis_id` sunucu tarafından
@@ -110,6 +139,5 @@ Testler geçici bir SQLite veritabanı kullanır; geliştirme veritabanına doku
 
 ## Sonraki görevler
 
-- Geri bildirim ("Doğru mu?") ve analiz puanlamasını kaydetmek
-- Admin paneli: kullanıcı listesi, rol değiştirme (`yetki.admin_gerekli`)
+- Ölçümler: `measure/` CSV sonuçlarının sunucudan verilmesi
 - Yayına alma (Görev 27): PostgreSQL ve `JWT_GIZLI_ANAHTAR` ortam değişkeni olarak verilir

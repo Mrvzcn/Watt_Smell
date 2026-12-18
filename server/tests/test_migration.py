@@ -41,3 +41,33 @@ def test_0002_eski_analizleri_projelere_tasir(tmp_path):
         # Geri alınabilir: proje adı analize geri yazılır
         _goc(b, "0001", asagi=True)
         assert b.execute(sa.text("SELECT DISTINCT proje FROM analizler")).scalars().all() == ["uygulama"]
+
+
+def test_0004_eski_oylara_dosya_ve_satir_yazar(tmp_path):
+    motor = sa.create_engine(f"sqlite:///{(tmp_path / 'eski.db').as_posix()}")
+    with motor.begin() as b:
+        _goc(b, "0003")
+        b.execute(sa.text(
+            "INSERT INTO kullanicilar (id, ad, eposta, sifre_ozeti, rol, aktif, olusturulma) "
+            "VALUES (1, 'Ayşe', 'a@ornek.com', 'x', 'user', 1, '2026-12-01 10:00:00')"
+        ))
+        b.execute(sa.text(
+            "INSERT INTO projeler (id, sahip_id, ad, kaynak_turu, kaynak, olusturulma) "
+            "VALUES (1, 1, 'uygulama', 'yukleme', '', '2026-12-01 10:00:00')"
+        ))
+        sonuc = '{"findings": [{"id": "f1", "smell": "wakelock", "file": "a/B.kt", "line": 12}]}'
+        b.execute(sa.text(
+            "INSERT INTO analizler (id, sahip_id, proje_id, olusturulma, sonuc, dosyalar, uygulanan, yok_sayilan) "
+            "VALUES ('a_1', 1, 1, '2026-12-01 11:00:00', :sonuc, '{}', '[]', '[]')"
+        ), {"sonuc": sonuc})
+        b.execute(sa.text(
+            "INSERT INTO geri_bildirimler (analiz_id, uyari_id, kullanici_id, oy, koku, kural, tarih) "
+            "VALUES ('a_1', 'f1', 1, 'down', 'wakelock', 'WL001', '2026-12-01 12:00:00')"
+        ))
+
+        _goc(b, "head")
+        satir = b.execute(sa.text("SELECT dosya, satir, neden, aciklama FROM geri_bildirimler")).one()
+        assert tuple(satir) == ("a/B.kt", 12, None, "")
+
+        _goc(b, "0003", asagi=True)
+        assert b.execute(sa.text("SELECT oy FROM geri_bildirimler")).scalar_one() == "down"

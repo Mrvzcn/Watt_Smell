@@ -1,5 +1,16 @@
 import { SESSION_EXPIRED_EVENT, type Session } from '@/auth/session'
-import type { AnalysisResult, AnalysisStep, AnalysisSummary, Project, ProjectSource, Role, SmellKind } from '@/domain/types'
+import type {
+  AdminUser,
+  AnalysisResult,
+  AnalysisStep,
+  AnalysisSummary,
+  FalseReason,
+  Project,
+  ProjectSource,
+  Role,
+  SmellKind,
+  Vote,
+} from '@/domain/types'
 import { ApiError, type WattSmellApi } from './types'
 
 /** Sunucuyu beklerken ilerleme adımlarının kaç ms'de bir ilerleyeceği */
@@ -9,8 +20,8 @@ const STEP_MS = 700
  * Gerçek sunucuya (server/, FastAPI) bağlanan API (Görev 21).
  *
  * Giriş / kayıt, Dashboard, Projelerim, Analiz Geçmişi, analiz başlatma, sonuç, yok sayma ve
- * düzelt / geri al / indir sunucuya gider. Sunucusu henüz yazılmamış kısımlar (geri bildirim,
- * puanlama, admin paneli, ölçümler) `yedek` ile, yani örnek veriyle çalışmaya devam eder.
+ * düzelt / geri al / indir, geri bildirim, puanlama ve admin sayfaları sunucuya gider. Sunucusu henüz
+ * yazılmamış kısımlar (ölçümler) `yedek` ile, yani örnek veriyle çalışmaya devam eder.
  *
  * Sunucu alan adları Türkçedir (server/ozet.py); burada arayüzün türlerine çevrilir.
  *
@@ -37,8 +48,8 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
     return cevap
   }
 
-  const jsonGonder = (veri: unknown): RequestInit => ({
-    method: 'POST',
+  const jsonGonder = (veri: unknown, method = 'POST'): RequestInit => ({
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(veri),
   })
@@ -69,9 +80,8 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
           analysesThisMonth: p.bu_ay_analiz,
           smells: p.koku_sayisi,
           smellsFixed: p.duzeltilen,
-          // Geri bildirim henüz sunucuda saklanmıyor
-          accuracy: null,
-          feedbackCount: 0,
+          accuracy: p.dogruluk,
+          feedbackCount: p.geri_bildirim_sayisi,
         },
         distribution: Object.entries(p.dagilim).map(([smell, count]) => ({ smell: smell as SmellKind, count })),
         recent: p.son_analizler.map(analizOzeti),
@@ -152,6 +162,32 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
       }
     },
 
+    async getFeedback(analysisId) {
+      const g = await json<SunucuGeriBildirimi>(`/api/analizler/${encodeURIComponent(analysisId)}/geri-bildirim`)
+      return {
+        votes: g.oylar,
+        reasons: Object.fromEntries(Object.entries(g.nedenler ?? {}).map(([k, n]) => [k, { reason: n.neden, note: n.aciklama }])),
+        rating: g.puan && { stars: g.puan.yildiz, comment: g.puan.yorum },
+      }
+    },
+
+    async sendFeedback(analysisId, findingId, vote, detail) {
+      const yol = `${uyari(analysisId, findingId)}/geri-bildirim`
+      if (!vote) {
+        await istek(yol, { method: 'DELETE' })
+        return
+      }
+      const govde = vote === 'down' && detail ? { oy: vote, neden: detail.reason, aciklama: detail.note } : { oy: vote }
+      await istek(yol, jsonGonder(govde, 'PUT'))
+    },
+
+    async rateAnalysis(analysisId, stars, comment) {
+      await istek(`/api/analizler/${encodeURIComponent(analysisId)}/puan`, {
+        ...jsonGonder({ yildiz: stars, yorum: comment }),
+        method: 'PUT',
+      })
+    },
+
     getAnalysis: (id) => json<AnalysisResult>(`/api/analizler/${encodeURIComponent(id)}`),
 
     listIgnored: (analysisId) => json<string[]>(`/api/analizler/${encodeURIComponent(analysisId)}/yok-sayilanlar`),
@@ -172,8 +208,143 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
       const cevap = await istek(`${uyari(analysisId, findingId)}/duzeltilmis-dosya`)
       return { blob: await cevap.blob(), filename: dosyaAdi(cevap) ?? 'duzeltilmis.txt' }
     },
+
+    async getAdminOverview() {
+      const o = await json<SunucuAdminOzeti>('/api/admin/ozet')
+      return {
+        stats: {
+          users: o.kullanici_sayisi,
+          analyses: o.analiz_sayisi,
+          falsePositiveRate: o.yanlis_alarm_orani,
+          satisfaction: o.memnuniyet,
+          ratingCount: o.puan_sayisi,
+        },
+        ruleAccuracy: o.kural_isabeti.map((k) => ({
+          smell: k.koku as SmellKind,
+          accuracy: k.dogruluk,
+          votes: k.oy_sayisi,
+          reasons: k.nedenler as Record<FalseReason | 'belirtilmedi', number>,
+        })),
+      }
+    },
+
+    async listAdminFeedback(filter = {}) {
+      const q = new URLSearchParams()
+      if (filter.smell) q.set('koku', filter.smell)
+      if (filter.vote) q.set('oy', filter.vote)
+      const sorgu = q.toString()
+      const liste = await json<SunucuAdminGeriBildirimi[]>(`/api/admin/geri-bildirimler${sorgu ? `?${sorgu}` : ''}`)
+      return liste.map((g) => ({
+        analysisId: g.analiz_id,
+        findingId: g.uyari_id,
+        at: g.tarih,
+        userName: g.kullanici,
+        userEmail: g.eposta,
+        project: g.proje,
+        smell: g.koku as SmellKind,
+        ruleId: g.kural,
+        file: g.dosya,
+        line: g.satir,
+        vote: g.oy,
+        reason: g.neden,
+        note: g.aciklama,
+      }))
+    },
+
+    async listAdminRatings() {
+      const liste = await json<SunucuAdminDegerlendirmesi[]>('/api/admin/degerlendirmeler')
+      return liste.map((p) => ({
+        analysisId: p.analiz_id,
+        at: p.tarih,
+        userName: p.kullanici,
+        userEmail: p.eposta,
+        project: p.proje,
+        stars: p.yildiz,
+        comment: p.yorum,
+      }))
+    },
+
+    async listUsers() {
+      return (await json<SunucuAdminKullanicisi[]>('/api/admin/kullanicilar')).map(adminKullanicisi)
+    },
+
+    async updateUser(userId, change) {
+      const govde = { ...(change.role && { rol: change.role }), ...(change.active !== undefined && { aktif: change.active }) }
+      const k = await json<SunucuAdminKullanicisi>(`/api/admin/kullanicilar/${encodeURIComponent(userId)}`, jsonGonder(govde, 'PATCH'))
+      return adminKullanicisi(k)
+    },
   }
 }
+
+/** server/geri_bildirim.py: AnalizGeriBildirimi */
+interface SunucuGeriBildirimi {
+  oylar: Record<string, Vote>
+  nedenler?: Record<string, { neden: FalseReason | null; aciklama: string }>
+  puan: { yildiz: number; yorum: string } | null
+}
+
+/** server/admin.py: AdminOzeti */
+interface SunucuAdminOzeti {
+  kullanici_sayisi: number
+  analiz_sayisi: number
+  yanlis_alarm_orani: number | null
+  memnuniyet: number | null
+  puan_sayisi: number
+  kural_isabeti: { koku: string; dogruluk: number | null; oy_sayisi: number; nedenler: Record<string, number> }[]
+}
+
+/** server/admin.py: AdminGeriBildirimi */
+interface SunucuAdminGeriBildirimi {
+  analiz_id: string
+  uyari_id: string
+  tarih: string
+  kullanici: string
+  eposta: string
+  proje: string
+  koku: string
+  kural: string
+  dosya: string
+  satir: number
+  oy: Vote
+  neden: FalseReason | null
+  aciklama: string
+}
+
+/** server/admin.py: AdminDegerlendirmesi */
+interface SunucuAdminDegerlendirmesi {
+  analiz_id: string
+  tarih: string
+  kullanici: string
+  eposta: string
+  proje: string
+  yildiz: number
+  yorum: string
+}
+
+/** server/admin.py: AdminKullanicisi */
+interface SunucuAdminKullanicisi {
+  id: number
+  ad: string
+  eposta: string
+  rol: Role
+  aktif: boolean
+  proje_sayisi: number
+  analiz_sayisi: number
+  olusturulma: string
+  son_giris: string | null
+}
+
+const adminKullanicisi = (k: SunucuAdminKullanicisi): AdminUser => ({
+  id: String(k.id),
+  name: k.ad,
+  email: k.eposta,
+  role: k.rol,
+  active: k.aktif,
+  projectCount: k.proje_sayisi,
+  analysisCount: k.analiz_sayisi,
+  createdAt: k.olusturulma,
+  lastLogin: k.son_giris,
+})
 
 /** server/ozet.py: AnalizOzeti */
 interface SunucuAnalizOzeti {
@@ -210,6 +381,8 @@ interface SunucuPanosu {
   duzeltilen: number
   dagilim: Record<string, number>
   son_analizler: SunucuAnalizOzeti[]
+  dogruluk: number | null
+  geri_bildirim_sayisi: number
 }
 
 /** Sunucuda "yukleme" (zip ya da tek dosya) ve "github" var; arayüzde yükleme "zip" diye geçer. */

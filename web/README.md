@@ -20,7 +20,7 @@ Node 22.22 veya üstü gerekir (testler için şart; Node 24 LTS önerilir).
 
 Sunucu yokken her e-posta + en az 8 karakterlik şifre kabul edilir.
 
-- `merve@ornek.edu.tr` veya `admin` ile başlayan bir e-posta → **Admin** rolü (Admin Paneli menüde görünür)
+- `merve@ornek.edu.tr` veya `admin` ile başlayan bir e-posta → **Admin** rolü (Dashboard sistem genel bakışı olur; menüde Kullanıcılar ve Geri Bildirimler görünür)
 - Diğer e-postalar ve yeni kayıtlar → **Kullanıcı** rolü
 
 ## Klasör yapısı
@@ -43,14 +43,15 @@ src/
 |---|---|
 | `/` | Açılış animasyonu → `/login` |
 | `/login` | Giriş / Kayıt |
-| `/dashboard` | Dashboard |
+| `/dashboard` | Dashboard (admin için sistem genel bakışı) |
 | `/projects` | Projelerim |
 | `/analyses/new` | Yeni Analiz |
 | `/analyses/:id` | Analiz Sonuçları |
 | `/analyses/:id/fix/:findingId` | Otomatik Düzeltme |
 | `/measurements` | Enerji Ölçümleri |
 | `/history` | Analiz Geçmişi (Raporlar da şimdilik buraya gider) |
-| `/admin` | Admin Paneli (yalnızca admin) |
+| `/users` | Kullanıcılar (yalnızca admin): rol, devre dışı bırakma |
+| `/feedback` | Geri Bildirimler (yalnızca admin): oylar, yanlış nedenleri, değerlendirmeler |
 | `/settings` | Ayarlar (P2, “yakında” sayfası) |
 
 ## Sunucuya bağlama (Görev 21, veritabanı ve giriş)
@@ -62,13 +63,12 @@ Ekranlar veriyi yalnızca `src/api/types.ts` içindeki `WattSmellApi` arayüzün
 copy .env.example .env      # sonra .env içinde: VITE_API_URL=http://localhost:8000
 ```
 
-- `VITE_API_URL` doluysa: **giriş / kayıt**, Dashboard, Projelerim, Analiz Geçmişi, analiz başlatma (zip / GitHub), sonuç, yok sayma, düzelt / geri al ve
+- `VITE_API_URL` doluysa: **giriş / kayıt**, Dashboard, Projelerim, Analiz Geçmişi, geri bildirim ("Neden yanlış?" dahil) ve puanlama, admin sayfaları, analiz başlatma (zip / GitHub), sonuç, yok sayma, düzelt / geri al ve
   **düzeltilmiş dosyanın tamamını indirme** sunucuda yapılır. Sunucu önce çalıştırılmalı (`../server/README.md`).
 - Girişte sunucunun verdiği token `src/auth/session.ts` ile tarayıcıda saklanır ve her isteğe
   `Authorization` başlığıyla eklenir. Sunucu token'ı reddederse (`401`) kullanıcı çıkış yapmış olur.
 - Boşsa (ya da `.env` yoksa): her şey `mockApi` örnek verisiyle çalışır; sunucu gerekmez.
-- Geri bildirim, puanlama, admin paneli ve ölçümler her iki durumda da şimdilik örnek veridir;
-  sırayla sunucuya taşınacak. Ölçümler sayfasında "Örnek veri" rozeti bu yüzden hep görünür.
+- Ölçümler her iki durumda da şimdilik örnek veridir; sunucuya taşınacak. Ölçümler sayfasında "Örnek veri" rozeti bu yüzden hep görünür.
 - `.env` değişince `npm run dev` yeniden başlatılmalıdır.
 
 Analiz sonucunun biçimi `../docs/sample-result.json` ile aynıdır ve site bu dosyayı doğrudan okur.

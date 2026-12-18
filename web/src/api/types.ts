@@ -1,11 +1,15 @@
 import type {
+  AdminFeedback,
   AdminOverview,
+  AdminRating,
   AdminUser,
+  AnalysisFeedback,
   AnalysisResult,
   AnalysisSource,
   AnalysisStep,
   AnalysisSummary,
   Dashboard,
+  FalseDetail,
   MeasurementResult,
   MeasurementSetup,
   Project,
@@ -47,7 +51,11 @@ export interface WattSmellApi {
     onStep: (index: number, steps: AnalysisStep[]) => void,
   ): Promise<StartAnalysisResult>
   getAnalysis(id: string): Promise<AnalysisResult>
-  sendFeedback(analysisId: string, findingId: string, vote: Vote | null): Promise<void>
+  /** Analizdeki oylar ve verilen puan (sayfa yenilenince geri yüklemek için) */
+  getFeedback(analysisId: string): Promise<AnalysisFeedback>
+  /** Uyarı doğru mu? `null` oyu geri alır. `detail` yalnızca "down" oyunda saklanır ("Neden yanlış?"). */
+  sendFeedback(analysisId: string, findingId: string, vote: Vote | null, detail?: FalseDetail): Promise<void>
+  /** 1–5 yıldız ve yorum; tekrar verilirse güncellenir */
   rateAnalysis(analysisId: string, stars: number, comment: string): Promise<void>
 
   /** Geliştiricinin yok saydığı uyarıların kimlikleri */
@@ -66,9 +74,20 @@ export interface WattSmellApi {
   listHistoryProjects(): Promise<string[]>
   getHistory(project: string): Promise<AnalysisSummary[]>
 
+  /* ---- Admin sayfaları (yalnızca admin; diğerleri 403 alır) ---- */
   getAdminOverview(): Promise<AdminOverview>
+  /** Tüm kullanıcıların oyları, en yeni başta */
+  listAdminFeedback(filter?: AdminFeedbackFilter): Promise<AdminFeedback[]>
+  /** Analiz puanları ve yorumlar, en yeni başta */
+  listAdminRatings(): Promise<AdminRating[]>
   listUsers(): Promise<AdminUser[]>
-  setUserRole(userId: string, role: Role): Promise<void>
+  /** Rolü değiştirir ya da hesabı devre dışı bırakır; güncel kullanıcıyı döndürür */
+  updateUser(userId: string, change: { role?: Role; active?: boolean }): Promise<AdminUser>
+}
+
+export interface AdminFeedbackFilter {
+  smell?: SmellKind
+  vote?: Vote
 }
 
 export class ApiError extends Error {
