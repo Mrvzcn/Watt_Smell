@@ -20,6 +20,10 @@ jobs:
             server/requirements.txt
       - run: pip install -r server/requirements.txt
       - run: pytest engine/tests server/tests
+      # Migration'lar modellerle uyumlu mu? (model değişip migration unutulursa hata verir)
+      - run: |
+          alembic -c server/alembic.ini upgrade head
+          alembic -c server/alembic.ini check
 
   web:
     name: Web testleri (Node)

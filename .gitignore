@@ -12,3 +12,8 @@ local.properties
 *.apk
 *.aab
 *.iml
+
+# Gizli bilgiler ve yerel veritabanı depoya girmez
+.env
+!.env.example
+*.db

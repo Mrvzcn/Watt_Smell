@@ -53,7 +53,7 @@ src/
 | `/admin` | Admin Paneli (yalnızca admin) |
 | `/settings` | Ayarlar (P2, “yakında” sayfası) |
 
-## Sunucuya bağlama (Görev 21)
+## Sunucuya bağlama (Görev 21, veritabanı ve giriş)
 
 Ekranlar veriyi yalnızca `src/api/types.ts` içindeki `WattSmellApi` arayüzünden alır.
 `src/api/httpApi.ts` bu arayüzü `fetch` ile gerçek sunucuya (`../server/`) bağlar.
@@ -62,11 +62,13 @@ Ekranlar veriyi yalnızca `src/api/types.ts` içindeki `WattSmellApi` arayüzün
 copy .env.example .env      # sonra .env içinde: VITE_API_URL=http://localhost:8000
 ```
 
-- `VITE_API_URL` doluysa: analiz başlatma (zip / GitHub), sonuç, yok sayma, düzelt / geri al ve
+- `VITE_API_URL` doluysa: **giriş / kayıt**, analiz başlatma (zip / GitHub), sonuç, yok sayma, düzelt / geri al ve
   **düzeltilmiş dosyanın tamamını indirme** sunucuda yapılır. Sunucu önce çalıştırılmalı (`../server/README.md`).
+- Girişte sunucunun verdiği token `src/auth/session.ts` ile tarayıcıda saklanır ve her isteğe
+  `Authorization` başlığıyla eklenir. Sunucu token'ı reddederse (`401`) kullanıcı çıkış yapmış olur.
 - Boşsa (ya da `.env` yoksa): her şey `mockApi` örnek verisiyle çalışır; sunucu gerekmez.
-- Giriş, panolar, geçmiş, geri bildirim ve ölçümler her iki durumda da şimdilik örnek veridir
-  (veritabanı görevi ve Görev 26). Bu yüzden Dashboard ve Ölçümler'de "Örnek veri" rozeti kalır.
+- Panolar, projeler, geçmiş, geri bildirim, admin paneli ve ölçümler her iki durumda da şimdilik
+  örnek veridir; sırayla sunucuya taşınacak. Bu yüzden Dashboard ve Ölçümler'de "Örnek veri" rozeti kalır.
 - `.env` değişince `npm run dev` yeniden başlatılmalıdır.
 
 Analiz sonucunun biçimi `../docs/sample-result.json` ile aynıdır ve site bu dosyayı doğrudan okur.
@@ -76,9 +78,10 @@ Arayüz, `before` parçasının hangi satırdan başladığını kaynağı açan
 
 ## Bilinen sınırlar (örnek veri aşaması)
 
-- Rol denetimi arayüzde yalnızca görünürlük içindir; asıl yetki denetimi sunucuda yapılmalı.
+- Rol denetimi arayüzde yalnızca görünürlük içindir; asıl yetki denetimi sunucudadır (`server/yetki.py`).
+- Örnek veriyle (sunucusuz) çalışırken giriş sahtedir: her şifre kabul edilir, `admin` ile başlayan e-postalar admin olur.
 - Zip boyutu ve GitHub adresi istemcide ön kontrolden geçer; asıl güvenlik kontrolü sunucuda yapılır (Görev 18).
-- PDF rapor, şifre sıfırlama, GitHub ile giriş, kullanıcı daveti sunucu bağlanınca açılacak; şimdilik bilgi mesajı gösterir.
+- PDF rapor, şifre sıfırlama, kullanıcı daveti sunucu bağlanınca açılacak; şimdilik bilgi mesajı gösterir.
 - “Dosyayı indir” örnek veride yalnızca düzeltilmiş parçayı indirir; sunucuya bağlıyken dosyanın tamamı iner.
 - Sunucu analizleri şimdilik bellekte tutar: sunucu yeniden başlayınca eski analiz adresleri “bulunamadı” der.
 - Ölçüm sayfasındaki sayılar örnektir; Kişi 3'ün CSV sonuçları gelince `getMeasurements` bunlarla doldurulur.

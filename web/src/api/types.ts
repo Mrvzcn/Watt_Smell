@@ -11,9 +11,9 @@ import type {
   Project,
   Role,
   SmellKind,
-  User,
   Vote,
 } from '@/domain/types'
+import type { Session } from '@/auth/session'
 
 export interface StartAnalysisRequest {
   source: AnalysisSource
@@ -33,8 +33,9 @@ export interface WattSmellApi {
   /** true ise ekranlarda "Örnek veri" rozeti görünür */
   readonly isSample: boolean
 
-  login(email: string, password: string): Promise<User>
-  register(name: string, email: string, password: string): Promise<User>
+  /** Giriş yapar; kullanıcı bilgisini ve sonraki isteklerde kullanılacak token'ı döndürür */
+  login(email: string, password: string): Promise<Session>
+  register(name: string, email: string, password: string): Promise<Session>
 
   getDashboard(): Promise<Dashboard>
   listProjects(): Promise<Project[]>

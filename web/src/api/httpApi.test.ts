@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import sample from '@docs/sample-result.json'
 import type { AnalysisResult } from '@/domain/types'
+import { SESSION_EXPIRED_EVENT } from '@/auth/session'
 import { createHttpApi } from './httpApi'
 import { createMockApi } from './mockApi'
 import { ApiError } from './types'
@@ -108,5 +109,52 @@ describe('httpApi', () => {
     const panel = await api().getDashboard()
     expect(panel.stats.projects).toBeGreaterThan(0)
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('giriş yapar ve sunucunun kullanıcı bilgisini arayüzün biçimine çevirir', async () => {
+    const fetch = fakeFetch(
+      jsonCevap({ token: 'jwt-1', kullanici: { id: 7, ad: 'Ayşe', eposta: 'ayse@ornek.com', rol: 'admin' } }),
+    )
+    const oturum = await api().login(' ayse@ornek.com ', 'gizli-sifre')
+    expect(oturum).toEqual({ token: 'jwt-1', user: { id: '7', name: 'Ayşe', email: 'ayse@ornek.com', role: 'admin' } })
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('http://sunucu:8000/api/hesap/giris')
+    expect(JSON.parse(init.body as string)).toEqual({ eposta: 'ayse@ornek.com', sifre: 'gizli-sifre' })
+  })
+
+  it('kayıt olurken sunucunun hata mesajını gösterir', async () => {
+    fakeFetch(jsonCevap({ detail: 'Bu e-posta ile kayıtlı bir hesap var.' }, 409))
+    await expect(api().register('Ayşe', 'ayse@ornek.com', 'gizli-sifre')).rejects.toThrow('Bu e-posta ile kayıtlı bir hesap var.')
+  })
+
+  it('doğrulama hatasını (422) anlaşılır bir mesaja çevirir', async () => {
+    fakeFetch(jsonCevap({ detail: [{ loc: ['body', 'eposta'], msg: 'value is not a valid email address' }] }, 422))
+    await expect(api().login('yanlis', 'gizli-sifre')).rejects.toThrow('Geçerli bir e-posta adresi yaz.')
+  })
+
+  it('token varsa her isteğe Authorization başlığı ekler', async () => {
+    const fetch = fakeFetch(jsonCevap({ analysis_id: null }))
+    await createHttpApi('http://sunucu:8000', createMockApi(), () => 'jwt-1').latestAnalysisId()
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer jwt-1')
+  })
+
+  it('sunucu oturumu reddederse (401) oturum bitti olayını yayınlar', async () => {
+    fakeFetch(jsonCevap({ detail: 'Oturumunuzun süresi doldu, tekrar giriş yapın.' }, 401))
+    const dinleyici = vi.fn()
+    window.addEventListener(SESSION_EXPIRED_EVENT, dinleyici)
+    const a = createHttpApi('http://sunucu:8000', createMockApi(), () => 'eski-token')
+    await expect(a.getAnalysis('a_1')).rejects.toBeInstanceOf(ApiError)
+    window.removeEventListener(SESSION_EXPIRED_EVENT, dinleyici)
+    expect(dinleyici).toHaveBeenCalledOnce()
+  })
+
+  it('yanlış şifre (401, token yokken) oturum bitti olayı yayınlamaz', async () => {
+    fakeFetch(jsonCevap({ detail: 'E-posta ya da şifre yanlış.' }, 401))
+    const dinleyici = vi.fn()
+    window.addEventListener(SESSION_EXPIRED_EVENT, dinleyici)
+    await expect(api().login('ayse@ornek.com', 'yanlis-sifre')).rejects.toThrow('E-posta ya da şifre yanlış.')
+    window.removeEventListener(SESSION_EXPIRED_EVENT, dinleyici)
+    expect(dinleyici).not.toHaveBeenCalled()
   })
 })

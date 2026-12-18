@@ -1,20 +1,23 @@
-"""Analizlerin saklandığı yer (Görev 21). Repository kalıbı.
+"""Analizlerin saklandığı yer. Repository kalıbı.
 
-Sunucunun geri kalanı yalnızca `AnalizDeposu` arayüzünü bilir. Şimdilik analizler
-bellekte tutulur (`BellekDeposu`): sunucu yeniden başlayınca silinirler.
-Veritabanı görevinde aynı metotları SQLAlchemy ile gerçekleyen bir sınıf yazılıp
-`main.py` içindeki tek satır değiştirilecek; testler bellekteki sürümü kullanmaya devam eder.
+Sunucunun geri kalanı yalnızca `AnalizDeposu` arayüzünü bilir; analizlerin nerede
+durduğunu (veritabanı, bellek...) bilmez. Görev 21'de analizler bellekte tutuluyordu;
+artık veritabanında (`VeritabaniDeposu`) duruyor, sunucu yeniden başlasa da kaybolmuyor.
 """
-import threading
-from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Protocol
+
+from sqlalchemy import select
+from sqlalchemy.orm import sessionmaker
+
+from server.veritabani import AnalizKaydi
 
 
 @dataclass
 class KayitliAnaliz:
     sonuc: dict                          # ortak veri biçimindeki analiz sonucu
     dosyalar: dict[str, str]             # uyarı çıkan dosyaların metni: {"app/X.kt": "..."}
+    sahip_id: int                        # analizi yapan kullanıcı
     uygulanan: set[str] = field(default_factory=set)     # düzeltmesi uygulanan uyarılar
     yok_sayilan: set[str] = field(default_factory=set)   # yok sayılan uyarılar
 
@@ -29,28 +32,60 @@ class KayitliAnaliz:
 class AnalizDeposu(Protocol):
     def kaydet(self, analiz: KayitliAnaliz) -> None: ...
     def getir(self, kimlik: str) -> KayitliAnaliz | None: ...
-    def son(self) -> KayitliAnaliz | None: ...
+    def guncelle(self, analiz: KayitliAnaliz) -> None: ...
+    def son(self, sahip_id: int) -> KayitliAnaliz | None: ...
 
 
-class BellekDeposu:
-    """Son `kapasite` analizi bellekte tutar; dolunca en eskisi silinir."""
+class VeritabaniDeposu:
+    """Analizleri SQLAlchemy ile veritabanında saklar (geliştirmede SQLite, yayında PostgreSQL)."""
 
-    def __init__(self, kapasite: int = 100):
-        self._kapasite = kapasite
-        self._analizler: OrderedDict[str, KayitliAnaliz] = OrderedDict()
-        self._kilit = threading.Lock()   # FastAPI istekleri ayrı iş parçacıklarında çalışır
+    def __init__(self, oturum_ac: sessionmaker):
+        self._oturum_ac = oturum_ac
 
     def kaydet(self, analiz: KayitliAnaliz) -> None:
-        with self._kilit:
-            self._analizler[analiz.kimlik] = analiz
-            self._analizler.move_to_end(analiz.kimlik)
-            while len(self._analizler) > self._kapasite:
-                self._analizler.popitem(last=False)
+        with self._oturum_ac.begin() as oturum:
+            oturum.add(
+                AnalizKaydi(
+                    id=analiz.kimlik,
+                    sahip_id=analiz.sahip_id,
+                    proje=analiz.sonuc["project"],
+                    sonuc=analiz.sonuc,
+                    dosyalar=analiz.dosyalar,
+                    uygulanan=sorted(analiz.uygulanan),
+                    yok_sayilan=sorted(analiz.yok_sayilan),
+                )
+            )
 
     def getir(self, kimlik: str) -> KayitliAnaliz | None:
-        with self._kilit:
-            return self._analizler.get(kimlik)
+        with self._oturum_ac() as oturum:
+            kayit = oturum.get(AnalizKaydi, kimlik)
+            return _alana(kayit) if kayit else None
 
-    def son(self) -> KayitliAnaliz | None:
-        with self._kilit:
-            return next(reversed(self._analizler.values()), None)
+    def guncelle(self, analiz: KayitliAnaliz) -> None:
+        """Yalnızca değişebilen alanları (uygulanan, yok sayılan) yazar."""
+        with self._oturum_ac.begin() as oturum:
+            kayit = oturum.get(AnalizKaydi, analiz.kimlik)
+            if kayit is None:
+                return
+            kayit.uygulanan = sorted(analiz.uygulanan)
+            kayit.yok_sayilan = sorted(analiz.yok_sayilan)
+
+    def son(self, sahip_id: int) -> KayitliAnaliz | None:
+        with self._oturum_ac() as oturum:
+            kayit = oturum.scalars(
+                select(AnalizKaydi)
+                .where(AnalizKaydi.sahip_id == sahip_id)
+                .order_by(AnalizKaydi.olusturulma.desc())
+                .limit(1)
+            ).first()
+            return _alana(kayit) if kayit else None
+
+
+def _alana(kayit: AnalizKaydi) -> KayitliAnaliz:
+    return KayitliAnaliz(
+        sonuc=kayit.sonuc,
+        dosyalar=kayit.dosyalar,
+        sahip_id=kayit.sahip_id,
+        uygulanan=set(kayit.uygulanan or []),
+        yok_sayilan=set(kayit.yok_sayilan or []),
+    )

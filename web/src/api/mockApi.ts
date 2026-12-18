@@ -1,5 +1,5 @@
 import { SMELLS } from '@/domain/smells'
-import type { AnalysisResult, AnalysisStep, Vote } from '@/domain/types'
+import type { AnalysisResult, AnalysisStep, User, Vote } from '@/domain/types'
 import { fileName } from '@/lib/findings'
 import { formatBytes } from '@/lib/format'
 import * as data from './mockData'
@@ -50,7 +50,8 @@ export function createMockApi(): WattSmellApi {
       const known = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
       const isAdmin = known ? known.role === 'admin' : email.trim().toLowerCase().startsWith('admin')
       const name = known?.name ?? email.split('@')[0]
-      return { id: known?.id ?? `u_${email}`, name: capitalize(name), email: email.trim(), role: isAdmin ? 'admin' : 'user' }
+      const user: User = { id: known?.id ?? `u_${email}`, name: capitalize(name), email: email.trim(), role: isAdmin ? 'admin' : 'user' }
+      return { user, token: '' }
     },
 
     async register(name, email) {
@@ -59,7 +60,7 @@ export function createMockApi(): WattSmellApi {
         throw new ApiError('Bu e-posta ile kayıtlı bir hesap var.', 409)
       }
       // Yeni hesap her zaman "user" rolüyle açılır.
-      return { id: `u_${Date.now()}`, name: name.trim(), email: email.trim(), role: 'user' }
+      return { user: { id: `u_${Date.now()}`, name: name.trim(), email: email.trim(), role: 'user' }, token: '' }
     },
 
     async getDashboard() {
