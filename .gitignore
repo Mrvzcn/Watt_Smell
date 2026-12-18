@@ -12,3 +12,8 @@ local.properties
 *.apk
 *.aab
 *.iml
+
+# Ölçüm ham çıktıları ve yerel denemeler
+measure/ham/
+measure/sensor_ilk_olcum.csv
+measure/sensor_ilk_olcum.ek.csv
