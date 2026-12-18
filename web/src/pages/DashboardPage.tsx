@@ -40,10 +40,6 @@ export function DashboardPage() {
           />
         </label>
         <div className="flex items-center gap-2.5">
-          <button type="button" aria-label="Bildirimler" className="relative flex size-11 items-center justify-center rounded-xl border border-line bg-white">
-            <Icon name="bell" color="#0F1A14" />
-            <span className="absolute top-2.5 right-[11px] size-2 rounded-full bg-high" />
-          </button>
           <ButtonLink to="/analyses/new">
             <Icon name="plus" size={16} strokeWidth={2.2} />
             Yeni Analiz

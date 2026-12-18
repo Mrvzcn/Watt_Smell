@@ -208,19 +208,6 @@ export function LoginPage() {
             </button>
           </form>
 
-          <div className="flex items-center gap-3 text-[13px] text-muted">
-            <span className="h-px flex-1 bg-field" />
-            veya
-            <span className="h-px flex-1 bg-field" />
-          </div>
-          <button
-            type="button"
-            onClick={() => notify('GitHub ile giriş sunucu bağlandığında açılacak.')}
-            className="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-field bg-white text-[15px] font-semibold text-ink transition-colors hover:border-line-strong"
-          >
-            <Icon name="github" />
-            GitHub ile devam et
-          </button>
           <p className="m-0 text-xs leading-relaxed text-muted">
             Yeni hesaplar <strong className="text-mid">Kullanıcı</strong> rolüyle açılır. Admin yetkisini yalnızca mevcut bir admin verebilir.
           </p>
