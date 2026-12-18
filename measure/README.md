@@ -1,25 +1,16 @@
 # measure
 
-Ölçüm betikleri. Telefon kablosuz adb ile bağlı, şarjda değil, pil %30-80 olmalı.
+## Görev 16: UI senaryoları (üç uygulama)
 
-## Görev 13: ilk elle ölçüm (sensör)
-
-Uygulamaları kurun (`apps/sensor`, `smelly` ve `clean` varyantları), sonra:
+`senaryo.py`: uygulamayı aç → özelliği başlat → ana ekran → ekranı kapat → bekle.
+Düğmeler, UI Automator'ın `uiautomator dump` çıktısından yazılarıyla bulunur.
+Ölçüm yapmaz; ölçüm betiği (Görev 19) bunu çağıracak.
 
 ```bash
-CIHAZ=192.168.1.100:38655
-# önce kısa deneme
-python3 measure/olcum.py --cihaz $CIHAZ --surum smelly --sure 60
-# gerçek ölçüm: karışık sırayla, her sürüm en az 3 kez, 300 sn
-n=0
-for s in smelly clean clean smelly smelly clean; do
-  python3 measure/olcum.py --cihaz $CIHAZ --surum $s --sure 300 --tekrar $((++n))
-  sleep 120
-done
-# kontrol grubu (servis açık bırakılır, iki sürüm AYNI olmalı)
-python3 measure/olcum.py --cihaz $CIHAZ --surum smelly --senaryo acik
-python3 measure/olcum.py --cihaz $CIHAZ --surum clean  --senaryo acik
+python3 measure/senaryo.py --cihaz $CIHAZ --uygulama wakelock --surum kokulu --sure 60
+python3 measure/senaryo.py --cihaz $CIHAZ --uygulama konum    --surum temiz  --sure 60
+python3 measure/senaryo.py --cihaz $CIHAZ --uygulama sensor   --surum smelly --sure 60
 ```
 
-Sonuçlar `sensor_ilk_olcum.csv` dosyasına (D-17 sütunları; ek bilgiler `.ek.csv`) eklenir, ham çıktılar `ham/` klasörüne yazılır.
-Bulguları `docs/olcum-sensor-ilk.md` dosyasına yazın. Testler: `pytest measure/tests`.
+Beklenen: "Ön plan servisi: çalışıyor" yazılır ve betik hatasız biter. Konum uygulamasında
+telefonun konumu (GPS) açık olmalı.
