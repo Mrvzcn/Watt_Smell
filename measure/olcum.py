@@ -55,8 +55,24 @@ EK_BASLIK = ["timestamp", "smell_id", "version", "run", "senaryo", "ekran_kapali
              "pil_sonu", "sensor_mah", "sensor_acik_mi", "cihaz_modeli", "android"]
 
 
+# Kablosuz adb ekran uzun süre kapalı kalınca kopabilir. Bu hatalarda bağlantı geri
+# gelene kadar (en fazla YENIDEN_DENEME x YENIDEN_BEKLE sn) tekrar denenir.
+YENIDEN_DENEME = 20
+YENIDEN_BEKLE = 15
+KOPMA_IZLERI = ("not found", "offline", "no devices", "device unauthorized", "closed")
+
+
 def adb(cihaz, *args, kontrol=True):
-    sonuc = subprocess.run([ADB, "-s", cihaz, *args], capture_output=True, text=True)
+    for deneme in range(YENIDEN_DENEME + 1):
+        sonuc = subprocess.run([ADB, "-s", cihaz, *args], capture_output=True, text=True)
+        koptu = sonuc.returncode != 0 and any(i in sonuc.stderr.lower() for i in KOPMA_IZLERI)
+        if not koptu or deneme == YENIDEN_DENEME:
+            break
+        print("   (adb bağlantısı yok, %d sn sonra tekrar denenecek: %d/%d)"
+              % (YENIDEN_BEKLE, deneme + 1, YENIDEN_DENEME), flush=True)
+        subprocess.run([ADB, "reconnect", "offline"], capture_output=True, text=True)
+        subprocess.run([ADB, "devices"], capture_output=True, text=True)
+        time.sleep(YENIDEN_BEKLE)
     if kontrol and sonuc.returncode != 0:
         raise RuntimeError("adb hatası: " + " ".join(args) + "\n" + sonuc.stderr.strip())
     return sonuc.stdout

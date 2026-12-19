@@ -27,6 +27,9 @@ import olcum  # noqa: E402  (adb yardımcıları ve düğme bulucu burada)
 
 # Düğme yazıları, uygulamaların ekranındaki yazıyla birebir aynı olmalı
 # (büyük/küçük harf fark etmez).
+# Gözetimsiz çalışırken (tekrarli.py) False yapılır: düğme bulunamazsa beklemek yerine hata verir.
+ELLE_SOR = True
+
 UYGULAMALAR = {
     "wakelock": {
         "paket": "com.wattsmell.wakelock",
@@ -81,7 +84,7 @@ def dugmeye_dokun(cihaz, metin, deneme=3):
             olcum.kabuk(cihaz, "input tap %d %d" % merkez)
             return True
         time.sleep(1)
-    if sys.stdin.isatty():
+    if ELLE_SOR and sys.stdin.isatty():
         input("'%s' düğmesi bulunamadı. Telefonda ELLE bir kez dokun, sonra Enter'a bas: " % metin)
         return True
     return False

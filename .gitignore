@@ -17,3 +17,4 @@ local.properties
 measure/ham/
 measure/sensor_ilk_olcum.csv
 measure/sensor_ilk_olcum.ek.csv
+measure/olcum_*.csv

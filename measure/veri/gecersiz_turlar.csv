@@ -1,0 +1,2 @@
+smell_id,version,run,mah,energy_mj,wakelock_s,gps_s,sensor_s,battery_level,timestamp,neden
+LOCATION_LEAK,kokulu,10,9.16,,0.0,595.096,0.0,61,2026-12-19T22:03:59+03:00,"adb baglantisi koptu, uygulama bekleme suresinden uzun calisti (gps_s=595)"
