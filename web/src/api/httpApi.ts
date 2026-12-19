@@ -268,6 +268,11 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
       return (await json<SunucuAdminKullanicisi[]>('/api/admin/kullanicilar')).map(adminKullanicisi)
     },
 
+    async createUser(input) {
+      const govde = { ad: input.name.trim(), eposta: input.email.trim(), sifre: input.password, rol: input.role }
+      return adminKullanicisi(await json<SunucuAdminKullanicisi>('/api/admin/kullanicilar', jsonGonder(govde)))
+    },
+
     async updateUser(userId, change) {
       const govde = { ...(change.role && { rol: change.role }), ...(change.active !== undefined && { aktif: change.active }) }
       const k = await json<SunucuAdminKullanicisi>(`/api/admin/kullanicilar/${encodeURIComponent(userId)}`, jsonGonder(govde, 'PATCH'))

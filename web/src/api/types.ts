@@ -81,8 +81,18 @@ export interface WattSmellApi {
   /** Analiz puanları ve yorumlar, en yeni başta */
   listAdminRatings(): Promise<AdminRating[]>
   listUsers(): Promise<AdminUser[]>
+  /** Admin yeni hesap açar (admin dahil); aynı e-posta varsa 409 */
+  createUser(input: NewUserInput): Promise<AdminUser>
   /** Rolü değiştirir ya da hesabı devre dışı bırakır; güncel kullanıcıyı döndürür */
   updateUser(userId: string, change: { role?: Role; active?: boolean }): Promise<AdminUser>
+}
+
+export interface NewUserInput {
+  name: string
+  email: string
+  /** Geçici şifre (en az 8 karakter); kişiye iletilir */
+  password: string
+  role: Role
 }
 
 export interface AdminFeedbackFilter {

@@ -122,6 +122,35 @@ def test_kendini_degistiremez_son_admin_kalkmaz(admin):
     assert istemci.patch(f"/api/admin/kullanicilar/{admin.id}", json={"rol": "user"}).status_code == 200
 
 
+def test_admin_yeni_kullanici_ve_admin_ekler(admin):
+    adres = "/api/admin/kullanicilar"
+    govde = {"ad": "Zeynep", "eposta": "Zeynep@Ornek.com", "sifre": "gecici-sifre-1", "rol": "admin"}
+    assert istemci.post(adres, json=govde).status_code == 403          # admin olmayan ekleyemez
+
+    olarak(admin)
+    cevap = istemci.post(adres, json=govde)
+    assert cevap.status_code == 201
+    yeni = cevap.json()
+    assert (yeni["eposta"], yeni["rol"], yeni["aktif"], yeni["son_giris"]) == ("zeynep@ornek.com", "admin", True, None)
+    assert istemci.post(adres, json=govde).status_code == 409          # aynı e-posta
+
+    # Rol verilmezse "user"; hatalı alanlar 422
+    assert istemci.post(adres, json={**govde, "eposta": "ali@ornek.com", "rol": None}).status_code == 422
+    assert istemci.post(adres, json={"ad": "Ali", "eposta": "ali@ornek.com", "sifre": "gecici-sifre-1"}).json()["rol"] == "user"
+    assert istemci.post(adres, json={**govde, "eposta": "x@ornek.com", "rol": "kral"}).status_code == 422
+    assert istemci.post(adres, json={**govde, "eposta": "y@ornek.com", "sifre": "kisa"}).status_code == 422
+
+
+@pytest.mark.gercek_giris
+def test_admin_ekledigi_kullanici_giris_yapabilir():
+    admin = kullanici_ekle("admin@ornek.com", rol="admin")
+    baslik = {"Authorization": f"Bearer {token_uret(admin.id)}"}
+    govde = {"ad": "Zeynep", "eposta": "zeynep@ornek.com", "sifre": "gecici-sifre-1", "rol": "admin"}
+    assert istemci.post("/api/admin/kullanicilar", json=govde, headers=baslik).status_code == 201
+    giris = istemci.post("/api/hesap/giris", json={"eposta": "zeynep@ornek.com", "sifre": "gecici-sifre-1"})
+    assert giris.status_code == 200 and giris.json()["kullanici"]["rol"] == "admin"
+
+
 @pytest.mark.gercek_giris
 def test_devre_disi_kullanici_giremez():
     admin = kullanici_ekle("admin@ornek.com", rol="admin")

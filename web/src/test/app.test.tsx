@@ -183,6 +183,37 @@ describe('Admin sayfaları', () => {
     expect(screen.getByText('Değerlendirmeler')).toBeInTheDocument()
   })
 
+  it('arayüzden yeni admin eklenir; aynı e-posta reddedilir', async () => {
+    const user = userEvent.setup()
+    renderApp('/users', admin)
+    await screen.findByText('test@ornek.edu.tr')
+    await user.click(screen.getByRole('button', { name: 'Kullanıcı ekle' }))
+    const dialog = screen.getByRole('dialog', { name: 'Kullanıcı ekle' })
+
+    await user.click(within(dialog).getByRole('button', { name: 'Ekle' }))
+    expect(within(dialog).getByText('Şifre en az 8 karakter olmalı.')).toBeInTheDocument()
+
+    await user.type(within(dialog).getByLabelText(/^Ad soyad/), 'Zeynep Kaya')
+    await user.type(within(dialog).getByLabelText(/^E-posta/), 'zeynep@ornek.edu.tr')
+    await user.click(within(dialog).getByRole('button', { name: 'Rastgele üret' }))
+    expect((within(dialog).getByLabelText(/^Geçici şifre/) as HTMLInputElement).value).toHaveLength(12)
+    await user.selectOptions(within(dialog).getByLabelText('Rol'), 'admin')
+    await user.click(within(dialog).getByRole('button', { name: 'Ekle' }))
+
+    expect(await screen.findByText('zeynep@ornek.edu.tr')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const row = screen.getByText('zeynep@ornek.edu.tr').closest('tr')!
+    expect(within(row).getByRole('combobox', { name: 'Zeynep Kaya rolü' })).toHaveValue('admin')
+
+    await user.click(screen.getByRole('button', { name: 'Kullanıcı ekle' }))
+    const again = screen.getByRole('dialog', { name: 'Kullanıcı ekle' })
+    await user.type(within(again).getByLabelText(/^Ad soyad/), 'Başka')
+    await user.type(within(again).getByLabelText(/^E-posta/), 'zeynep@ornek.edu.tr')
+    await user.type(within(again).getByLabelText(/^Geçici şifre/), 'gecici-sifre')
+    await user.click(within(again).getByRole('button', { name: 'Ekle' }))
+    expect(await within(again).findByRole('alert')).toHaveTextContent('Bu e-posta ile kayıtlı bir hesap var.')
+  })
+
   it('kullanıcıyı devre dışı bırakır', async () => {
     const user = userEvent.setup()
     renderApp('/users', admin)

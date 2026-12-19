@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { api } from '@/api'
 import { useAuth } from '@/auth/AuthContext'
 import { Icon } from '@/components/Icon'
+import { Modal } from '@/components/Modal'
 import { useToast } from '@/components/Toast'
-import { Card, CardTitle, ErrorState, LoadingState, PageHeader, Pill } from '@/components/ui'
+import { Button, Card, CardTitle, ErrorState, LoadingState, PageHeader, Pill } from '@/components/ui'
+import type { NewUserInput } from '@/api/types'
 import type { AdminUser, Role } from '@/domain/types'
 import { useAsync } from '@/hooks/useAsync'
 import { cx } from '@/lib/cx'
 import { formatDate, formatDateTime, initials } from '@/lib/format'
 
-/** Kullanıcılar (yalnızca admin): liste, rol değiştirme, hesabı devre dışı bırakma */
+/** Kullanıcılar (yalnızca admin): liste, yeni hesap / admin ekleme, rol değiştirme, hesabı devre dışı bırakma */
 export function AdminUsersPage() {
   const notify = useToast()
   const { user: me } = useAuth()
@@ -18,7 +20,21 @@ export function AdminUsersPage() {
   const [changed, setChanged] = useState<Record<string, AdminUser>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const users = useMemo(() => (usersQ.data ?? []).map((u) => changed[u.id] ?? u), [usersQ.data, changed])
+  // Bu sayfada eklenenler (liste yeniden yüklenmeden görünsün)
+  const [added, setAdded] = useState<AdminUser[]>([])
+  const [adding, setAdding] = useState(false)
+  const users = useMemo(() => [...(usersQ.data ?? []), ...added].map((u) => changed[u.id] ?? u), [usersQ.data, added, changed])
+
+  const closeAdd = useCallback(() => setAdding(false), [])
+  const createUser = useCallback(
+    async (input: NewUserInput) => {
+      const created = await api.createUser(input)
+      setAdded((a) => [...a, created])
+      setAdding(false)
+      notify(`${created.name} eklendi${created.role === 'admin' ? ' (Admin)' : ''}. Geçici şifreyi kendisine ilet.`)
+    },
+    [notify],
+  )
 
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('tr-TR')
@@ -38,7 +54,21 @@ export function AdminUsersPage() {
     }
   }
 
-  const header = <PageHeader title="Kullanıcılar" description="Hesaplar, roller ve hesap durumu." />
+  const header = (
+    <>
+      <PageHeader
+        title="Kullanıcılar"
+        description="Hesaplar, roller ve hesap durumu."
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <Icon name="plus" size={16} strokeWidth={2.2} />
+            Kullanıcı ekle
+          </Button>
+        }
+      />
+      {adding && <AddUserModal onClose={closeAdd} onSubmit={createUser} />}
+    </>
+  )
   if (usersQ.error)
     return (
       <>
@@ -161,6 +191,118 @@ export function AdminUsersPage() {
       </Card>
     </>
   )
+}
+
+/** "Kullanıcı ekle" penceresi: ad, e-posta, geçici şifre ve rol. Yalnızca açıkken bağlanır. */
+function AddUserModal({ onClose, onSubmit }: { onClose: () => void; onSubmit: (input: NewUserInput) => Promise<void> }) {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [role, setRole] = useState<Role>('user')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [touched, setTouched] = useState(false)
+
+  const errors = {
+    name: name.trim().length < 2 ? 'Ad en az 2 karakter olmalı.' : undefined,
+    email: /^\S+@\S+\.\S+$/.test(email.trim()) ? undefined : 'Geçerli bir e-posta yaz.',
+    password: password.length < 8 ? 'Şifre en az 8 karakter olmalı.' : undefined,
+  }
+  const valid = !errors.name && !errors.email && !errors.password
+
+  const submit = async () => {
+    setTouched(true)
+    if (!valid || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await onSubmit({ name, email, password, role })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Kullanıcı eklenemedi.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} labelledBy="add-user-title">
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-1.5">
+            <h2 id="add-user-title" className="m-0 font-display text-[22px] font-bold">
+              Kullanıcı ekle
+            </h2>
+            <p className="m-0 text-sm text-muted">Hesap hemen açılır. Geçici şifreyi kişiye sen iletirsin.</p>
+          </div>
+          <button type="button" aria-label="Kapat" onClick={onClose} className="flex size-9 flex-none items-center justify-center rounded-[10px] border-none bg-divider">
+            <Icon name="close" size={16} strokeWidth={2.2} color="#33403A" />
+          </button>
+        </div>
+        <Field label="Ad soyad" error={touched ? errors.name : undefined}>
+          <input className="field" type="text" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={touched && !!errors.name} />
+        </Field>
+        <Field label="E-posta" error={touched ? errors.email : undefined}>
+          <input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={touched && !!errors.email} />
+        </Field>
+        <Field label="Geçici şifre" error={touched ? errors.password : undefined}>
+          <span className="flex gap-2">
+            <input
+              className="field flex-1"
+              type="text"
+              autoComplete="off"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={touched && !!errors.password}
+            />
+            <button
+              type="button"
+              onClick={() => setPassword(randomPassword())}
+              className="h-11 flex-none rounded-xl border border-field bg-white px-3 text-[13px] font-semibold text-mid hover:border-line-strong"
+            >
+              Rastgele üret
+            </button>
+          </span>
+        </Field>
+        <Field label="Rol">
+          <select value={role} onChange={(e) => setRole(e.target.value as Role)} className="h-11 rounded-xl border border-field bg-white px-3 text-sm font-normal text-ink">
+            <option value="user">Kullanıcı</option>
+            <option value="admin">Admin</option>
+          </select>
+        </Field>
+        {error && (
+          <p role="alert" className="m-0 text-sm font-semibold text-high-strong">
+            {error}
+          </p>
+        )}
+        <Button type="submit" disabled={busy}>
+          {busy ? 'Ekleniyor…' : 'Ekle'}
+        </Button>
+      </form>
+    </Modal>
+  )
+}
+
+function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+      {label}
+      {children}
+      {error && <span className="text-xs font-medium text-high-text">{error}</span>}
+    </label>
+  )
+}
+
+/** Karışması kolay harfler (0/O, 1/l/I) olmadan 12 karakterlik geçici şifre */
+function randomPassword(): string {
+  const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const bytes = crypto.getRandomValues(new Uint8Array(12))
+  return Array.from(bytes, (b) => chars[b % chars.length]).join('')
 }
 
 /** "[Ekip üyesi 1]" gibi yer tutucularda K1, diğerlerinde baş harf */

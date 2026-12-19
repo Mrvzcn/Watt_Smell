@@ -81,6 +81,7 @@ Tüm uç noktalar `/api/admin/` altındadır ve `admin_gerekli` ile korunur (adm
 | GET | `/api/admin/geri-bildirimler?koku=&oy=` | Oylar (kim, proje, kural, dosya:satır, oy, neden, açıklama), en yeni 200 |
 | GET | `/api/admin/degerlendirmeler` | Yıldızlar ve yorumlar, en yeni 200 |
 | GET | `/api/admin/kullanicilar` | Kullanıcılar: rol, durum, proje / analiz sayısı, son giriş |
+| POST | `/api/admin/kullanicilar` | Yeni hesap aç: `{"ad", "eposta", "sifre", "rol": "user"\|"admin"}` (şifre geçici, en az 8 karakter). Aynı e-posta `409`. `201` |
 | PATCH | `/api/admin/kullanicilar/{id}` | `{"rol": "user"\|"admin", "aktif": true\|false}`. Admin kendini değiştiremez, son aktif admin kaldırılamaz (`400`) |
 
 ## Giriş ve yetki (`hesap.py`, `yetki.py`, `yonetim.py`)
@@ -90,7 +91,8 @@ Tüm uç noktalar `/api/admin/` altındadır ve `admin_gerekli` ile korunur (adm
   `Authorization: Bearer <token>` başlığıyla gönderir. Analiz endpoint'lerinin hepsi giriş ister (`401`).
 - Her kullanıcı yalnızca kendi analizlerini görür; başkasının analizi `404` döner. Admin hepsini görebilir.
 - Rol token'dan değil veritabanından okunur; rol değişikliği hemen geçerli olur.
-- Kayıt olan herkes `user` rolündedir. İlk admin komut satırından verilir (hesap önce siteden açılmalı):
+- Kayıt olan herkes `user` rolündedir. Admin, Kullanıcılar sayfasından başkasını admin yapabilir ya da yeni
+  admin hesabı açabilir. Sistemdeki **ilk** admin komut satırından verilir (hesap önce siteden açılmalı):
 
 ```
 python -m server.yonetim admin-yap ornek@eposta.com

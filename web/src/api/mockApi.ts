@@ -202,6 +202,25 @@ export function createMockApi(): WattSmellApi {
       return users.map((u) => ({ ...u }))
     },
 
+    async createUser(input) {
+      await wait(LATENCY)
+      const email = input.email.trim().toLowerCase()
+      if (users.some((u) => u.email.toLowerCase() === email)) throw new ApiError('Bu e-posta ile kayıtlı bir hesap var.', 409)
+      const u = {
+        id: `u_${users.length + 1}_${Date.now()}`,
+        name: input.name.trim(),
+        email,
+        role: input.role,
+        active: true,
+        projectCount: 0,
+        analysisCount: 0,
+        createdAt: new Date().toISOString(),
+        lastLogin: null,
+      }
+      users.push(u)
+      return { ...u }
+    },
+
     async updateUser(userId, change) {
       await wait(LATENCY)
       const u = users.find((x) => x.id === userId)

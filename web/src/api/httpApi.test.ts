@@ -322,4 +322,16 @@ describe('httpApi', () => {
       ['PATCH /api/admin/kullanicilar/7', JSON.stringify({ rol: 'admin', aktif: false })],
     ])
   })
+
+  it('admin yeni kullanıcı oluşturur', async () => {
+    const fetch = fakeFetch(
+      jsonCevap({ id: 9, ad: 'Zeynep', eposta: 'zeynep@o.com', rol: 'admin', aktif: true, proje_sayisi: 0, analiz_sayisi: 0,
+        olusturulma: '2026-12-19T10:00:00Z', son_giris: null }, 201),
+    )
+    const u = await api().createUser({ name: ' Zeynep ', email: 'zeynep@o.com', password: 'gecici-sifre', role: 'admin' })
+    expect(u).toMatchObject({ id: '9', role: 'admin', lastLogin: null })
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(`${init.method} ${url}`).toBe('POST http://sunucu:8000/api/admin/kullanicilar')
+    expect(init.body).toBe(JSON.stringify({ ad: 'Zeynep', eposta: 'zeynep@o.com', sifre: 'gecici-sifre', rol: 'admin' }))
+  })
 })
