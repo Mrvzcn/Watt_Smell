@@ -121,6 +121,14 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
     register: (name, email, password) =>
       oturumAl('/api/hesap/kayit', { ad: name.trim(), eposta: email.trim(), sifre: password }),
 
+    async requestPasswordReset(email) {
+      await istek('/api/hesap/sifre-unuttum', jsonGonder({ eposta: email.trim() }))
+    },
+
+    async resetPassword(token, password) {
+      await istek('/api/hesap/sifre-sifirla', jsonGonder({ token, sifre: password }))
+    },
+
     async latestAnalysisId() {
       const { analysis_id } = await json<{ analysis_id: string | null }>('/api/analizler/son')
       return analysis_id

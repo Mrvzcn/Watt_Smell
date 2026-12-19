@@ -65,6 +65,15 @@ export function createMockApi(): WattSmellApi {
       return { user: { id: `u_${Date.now()}`, name: name.trim(), email: email.trim(), role: 'user' }, token: '' }
     },
 
+    async requestPasswordReset() {
+      await wait(LATENCY)
+    },
+
+    async resetPassword(token) {
+      await wait(LATENCY)
+      if (token === 'gecersiz') throw new ApiError('Bağlantı geçersiz ya da süresi dolmuş. Yeniden şifre sıfırlama iste.', 400)
+    },
+
     async getDashboard() {
       await wait(LATENCY)
       return data.dashboard

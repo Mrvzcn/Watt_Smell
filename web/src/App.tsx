@@ -14,12 +14,15 @@ import { MeasurementsPage } from '@/pages/MeasurementsPage'
 import { NewAnalysisPage } from '@/pages/NewAnalysisPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProjectsPage } from '@/pages/ProjectsPage'
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { ResultsPage } from '@/pages/ResultsPage'
 import { SplashPage } from '@/pages/SplashPage'
 
 export const routes: RouteObject[] = [
   { path: '/', element: <SplashPage /> },
   { path: '/login', element: <LoginPage /> },
+  // Şifre sıfırlama e-postasındaki bağlantı buraya gelir (server/hesap.py)
+  { path: '/reset-password', element: <ResetPasswordPage /> },
   {
     element: (
       <RequireAuth>

@@ -84,6 +84,14 @@ Tüm uç noktalar `/api/admin/` altındadır ve `admin_gerekli` ile korunur (adm
 | POST | `/api/admin/kullanicilar` | Yeni hesap aç: `{"ad", "eposta", "sifre", "rol": "user"\|"admin"}` (şifre geçici, en az 8 karakter). Aynı e-posta `409`. `201` |
 | PATCH | `/api/admin/kullanicilar/{id}` | `{"rol": "user"\|"admin", "aktif": true\|false}`. Admin kendini değiştiremez, son aktif admin kaldırılamaz (`400`) |
 
+## Şifre sıfırlama (`hesap.py`, `eposta.py`)
+
+- "Şifremi unuttum" denince e-postaya `WEB_ADRESI/reset-password?token=...` bağlantısı gider.
+  Bağlantı 60 dakika geçerli ve tek kullanımlıktır; veritabanında token'ın yalnızca SHA-256 özeti saklanır.
+- E-posta için `server/.env` içinde SMTP ayarları gerekir (`.env.example`'daki Gmail örneğine bak).
+  **SMTP ayarlanmamışsa e-posta gönderilmez, bağlantı sunucu konsoluna yazılır**; geliştirmede oradan kopyalanır.
+- Cevap e-posta kayıtlı olsa da olmasa da aynıdır: hangi adreslerin kayıtlı olduğu öğrenilemez.
+
 ## Giriş ve yetki (`hesap.py`, `yetki.py`, `yonetim.py`)
 
 - Şifreler Argon2 ile özetlenerek saklanır; şifrenin kendisi hiçbir yerde tutulmaz.
@@ -107,6 +115,8 @@ python -m server.yonetim kullanici-yap ornek@eposta.com    # admin yetkisini ger
 | POST | `/api/hesap/kayit` | JSON: `{"ad", "eposta", "sifre"}` (şifre en az 8 karakter). `201`: `{"token", "kullanici": {"id", "ad", "eposta", "rol"}}` |
 | POST | `/api/hesap/giris` | JSON: `{"eposta", "sifre"}`. Cevap kayıttaki gibi |
 | GET | `/api/hesap/ben` | Token'ın sahibi olan kullanıcı |
+| POST | `/api/hesap/sifre-unuttum` | `{"eposta"}`: kayıtlıysa sıfırlama bağlantısı e-postalanır. Her durumda `204` |
+| POST | `/api/hesap/sifre-sifirla` | `{"token", "sifre"}`: yeni şifreyi kaydeder. Geçersiz / süresi dolmuş bağlantı `400` |
 | POST | `/api/analizler` | Form: `dosya` (.zip en fazla 50 MB, ya da .java/.kt en fazla 1 MB), `kokular` (isteğe bağlı, tekrarlanabilir: wakelock / location / sensor). Proje adı dosya adından alınır |
 | POST | `/api/analizler/github` | JSON: `{"url": "https://github.com/kullanici/depo", "dal": "main", "kokular": ["wakelock"]}`. Proje adı depo adıdır |
 | GET | `/api/projeler` | Kullanıcının projeleri (Projelerim): analiz sayısı, açık koku, diller, son analiz |

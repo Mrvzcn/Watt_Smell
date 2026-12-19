@@ -348,4 +348,20 @@ describe('httpApi', () => {
     const urls = fetch.mock.calls.map((c) => (c as unknown as [string])[0].replace('http://sunucu:8000', ''))
     expect(urls).toEqual(['/api/analizler/a_1/rapor?kod=true', '/api/projeler/rapor?proje=hava%20durumu&kod=false'])
   })
+
+  it('şifre sıfırlama isteklerini gönderir', async () => {
+    const bos = () => new Response(null, { status: 204 })
+    const fetch = fakeFetch(bos(), bos())
+    const a = api()
+    await a.requestPasswordReset(' ali@ornek.com ')
+    await a.resetPassword('tok123', 'yeni-sifre-1')
+    const cagrilar = fetch.mock.calls.map((c) => {
+      const [url, init] = c as unknown as [string, RequestInit]
+      return [url.replace('http://sunucu:8000', ''), init.body]
+    })
+    expect(cagrilar).toEqual([
+      ['/api/hesap/sifre-unuttum', JSON.stringify({ eposta: 'ali@ornek.com' })],
+      ['/api/hesap/sifre-sifirla', JSON.stringify({ token: 'tok123', sifre: 'yeni-sifre-1' })],
+    ])
+  })
 })

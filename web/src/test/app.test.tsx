@@ -31,6 +31,44 @@ describe('yetki ve menü', () => {
   })
 })
 
+describe('Şifre sıfırlama', () => {
+  it('Şifremi unuttum e-postaya bağlantı ister', async () => {
+    const user = userEvent.setup()
+    renderApp('/login', null)
+    await user.type(await screen.findByLabelText(/^E-posta/), 'ali@ornek.com')
+    await user.click(screen.getByRole('button', { name: 'Şifremi unuttum' }))
+    const dialog = screen.getByRole('dialog', { name: 'Şifremi unuttum' })
+    expect(within(dialog).getByLabelText(/^E-posta/)).toHaveValue('ali@ornek.com')
+    await user.click(within(dialog).getByRole('button', { name: 'Bağlantı gönder' }))
+    expect(await within(dialog).findByText(/sıfırlama bağlantısı gönderdik/)).toBeInTheDocument()
+  })
+
+  it('bağlantıdaki token ile yeni şifre kaydedilir', async () => {
+    const user = userEvent.setup()
+    renderApp('/reset-password?token=abc123def456', null)
+    await user.type(await screen.findByLabelText(/^Yeni şifre$/), 'yeni-sifre-1')
+    await user.type(screen.getByLabelText(/^Yeni şifre tekrar/), 'baska-sifre')
+    await user.click(screen.getByRole('button', { name: 'Şifreyi değiştir' }))
+    expect(screen.getByText('Şifreler aynı değil.')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText(/^Yeni şifre tekrar/))
+    await user.type(screen.getByLabelText(/^Yeni şifre tekrar/), 'yeni-sifre-1')
+    await user.click(screen.getByRole('button', { name: 'Şifreyi değiştir' }))
+    expect(await screen.findByText(/Şifren değiştirildi/)).toBeInTheDocument()
+  })
+
+  it('geçersiz ya da eksik bağlantıda uyarı gösterir', async () => {
+    const user = userEvent.setup()
+    renderApp('/reset-password', null)
+    expect(await screen.findByText(/Bağlantı eksik/)).toBeInTheDocument()
+    cleanup()
+    renderApp('/reset-password?token=gecersiz', null)
+    await user.type(await screen.findByLabelText(/^Yeni şifre$/), 'yeni-sifre-1')
+    await user.type(screen.getByLabelText(/^Yeni şifre tekrar/), 'yeni-sifre-1')
+    await user.click(screen.getByRole('button', { name: 'Şifreyi değiştir' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('süresi dolmuş')
+  })
+})
+
 describe('Analiz Sonuçları', () => {
   const A = '/analyses/a_20261214_2312'
 

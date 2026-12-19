@@ -40,6 +40,10 @@ export interface WattSmellApi {
   /** Giriş yapar; kullanıcı bilgisini ve sonraki isteklerde kullanılacak token'ı döndürür */
   login(email: string, password: string): Promise<Session>
   register(name: string, email: string, password: string): Promise<Session>
+  /** Kayıtlıysa e-postaya sıfırlama bağlantısı gönderilir; cevap her durumda aynıdır */
+  requestPasswordReset(email: string): Promise<void>
+  /** E-postadaki bağlantının token'ı ile yeni şifreyi kaydeder */
+  resetPassword(token: string, password: string): Promise<void>
 
   getDashboard(): Promise<Dashboard>
   listProjects(): Promise<Project[]>
