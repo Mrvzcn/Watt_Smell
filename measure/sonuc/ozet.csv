@@ -1,3 +1,4 @@
 koku,kokulu_tur,temiz_tur,kokulu_medyan_mah,temiz_medyan_mah,medyan_fark_yuzde,U,p_degeri,anlamli_p<0.05
 WakeLock,10,10,0.4505,0.1125,75.0,100.0,0.000182672,evet
 Konum,10,10,4.815,0.5625,88.3,100.0,0.000177611,evet
+Sensör,10,10,0.2475,0.165,33.3,70.0,0.140465,hayir

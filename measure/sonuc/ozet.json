@@ -38,5 +38,25 @@
     "pValue": 0.000178,
     "runsSmelly": 10,
     "runsClean": 10
+  },
+  {
+    "smell": "sensor",
+    "smelly": [
+      0.23,
+      0.2365,
+      0.2475,
+      0.6967,
+      1.08
+    ],
+    "clean": [
+      0.159,
+      0.1613,
+      0.165,
+      0.6505,
+      0.858
+    ],
+    "pValue": 0.140465,
+    "runsSmelly": 10,
+    "runsClean": 10
   }
 ]
