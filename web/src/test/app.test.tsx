@@ -97,6 +97,28 @@ describe('Analiz Sonuçları', () => {
     expect(screen.getByRole('button', { name: 'Neden yanlış olduğunu ekle' })).toBeInTheDocument()
   })
 
+  it('örnek veri modunda PDF rapor düğmesi açıklayıcı uyarı verir', async () => {
+    const user = userEvent.setup()
+    renderApp(A)
+    await user.click(await screen.findByRole('button', { name: 'PDF rapor' }))
+    expect(await screen.findByText(/yalnızca sunucuya bağlıyken/)).toBeInTheDocument()
+  })
+
+  it('proje ve sürüm seçiciyle başka analize geçilir', async () => {
+    const user = userEvent.setup()
+    const router = renderApp(A)
+    const proje = await screen.findByRole('combobox', { name: 'Proje' })
+    await screen.findByRole('option', { name: 'SensorDemo' })
+    await user.selectOptions(proje, 'SensorDemo')
+    expect(router.state.location.pathname).toBe('/analyses/a_121')
+    expect(await screen.findByRole('combobox', { name: 'Proje' })).toHaveValue('SensorDemo')
+
+    const surum = screen.getByRole('combobox', { name: 'Sürüm' })
+    await screen.findByRole('option', { name: /v0\.2/ })
+    await user.selectOptions(surum, 'a_117')
+    expect(router.state.location.pathname).toBe('/analyses/a_117')
+  })
+
   it('şüpheli uyarı yok sayılır ve geri alınır', async () => {
     const user = userEvent.setup()
     renderApp(A)

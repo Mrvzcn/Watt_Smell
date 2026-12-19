@@ -159,6 +159,16 @@ export function createMockApi(): WattSmellApi {
       return { blob: new Blob([f.after + '\n'], { type: 'text/plain;charset=utf-8' }), filename: fileName(f.file) }
     },
 
+    async downloadAnalysisReport() {
+      await wait(LATENCY)
+      throw new ApiError('PDF rapor yalnızca sunucuya bağlıyken oluşturulabilir (örnek veri modu).', 501)
+    },
+
+    async downloadProjectReport() {
+      await wait(LATENCY)
+      throw new ApiError('PDF rapor yalnızca sunucuya bağlıyken oluşturulabilir (örnek veri modu).', 501)
+    },
+
     async getMeasurements() {
       await wait(LATENCY)
       return { setup: data.measurementSetup, results: data.measurements }

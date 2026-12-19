@@ -1,9 +1,9 @@
 import { useCallback, useId, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '@/api'
 import { Icon } from '@/components/Icon'
 import { RatingModal } from '@/components/RatingModal'
-import { ButtonLink, ErrorState, FilterPills, LoadingState, PageHeader, Tag } from '@/components/ui'
+import { Button, ErrorState, FilterPills, LoadingState, PageHeader, Tag } from '@/components/ui'
 import { SEVERITY_LABEL, SMELL_ORDER, SMELLS } from '@/domain/smells'
 import { useToast } from '@/components/Toast'
 import { FALSE_REASON_LABEL, FALSE_REASONS, NOTE_MAX } from '@/domain/feedback'
@@ -11,7 +11,8 @@ import type { AnalysisFeedback, AnalysisResult, FalseDetail, FalseReason, Findin
 import { useAsync } from '@/hooks/useAsync'
 import { cx } from '@/lib/cx'
 import { fileName, flaggedCode, hasFix } from '@/lib/findings'
-import { formatDateTime, formatNumber } from '@/lib/format'
+import { downloadBlob } from '@/lib/download'
+import { formatDateTime } from '@/lib/format'
 
 type Filter = 'all' | SmellKind
 
@@ -38,6 +39,19 @@ function Results({ result, initialIgnored, feedback }: { result: AnalysisResult;
   const [ignored, setIgnoredIds] = useState<Set<string>>(() => new Set(initialIgnored))
   const [showIgnored, setShowIgnored] = useState(false)
   const [modal, setModal] = useState(false)
+  const [pdfBusy, setPdfBusy] = useState(false)
+
+  const downloadPdf = async () => {
+    setPdfBusy(true)
+    try {
+      const { blob, filename } = await api.downloadAnalysisReport(result.analysis_id)
+      downloadBlob(blob, filename)
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'PDF rapor oluşturulamadı.')
+    } finally {
+      setPdfBusy(false)
+    }
+  }
 
   const active = result.findings.filter((f) => !ignored.has(f.id))
   const findings = active.filter((f) => filter === 'all' || f.smell === filter)
@@ -92,8 +106,6 @@ function Results({ result, initialIgnored, feedback }: { result: AnalysisResult;
   const meta = [
     formatDateTime(result.created_at),
     `${result.files_scanned} dosya tarandı`,
-    `${formatNumber(result.duration_ms / 1000)} sn`,
-    `Motor ${result.engine_version}`,
   ]
 
   return (
@@ -111,10 +123,10 @@ function Results({ result, initialIgnored, feedback }: { result: AnalysisResult;
         description={<span className="text-sm">{meta.join(' · ')}</span>}
         actions={
           <div className="flex flex-wrap gap-2.5">
-            <ButtonLink to="/history" variant="outline" className="px-4">
+            <Button variant="outline" className="px-4" onClick={downloadPdf} disabled={pdfBusy}>
               <Icon name="download" size={16} strokeWidth={2} />
-              PDF rapor
-            </ButtonLink>
+              {pdfBusy ? 'Hazırlanıyor…' : 'PDF rapor'}
+            </Button>
             <button
               type="button"
               onClick={() => setModal(true)}
@@ -126,6 +138,8 @@ function Results({ result, initialIgnored, feedback }: { result: AnalysisResult;
           </div>
         }
       />
+
+      <AnalysisPicker result={result} />
 
       <div className="flex flex-wrap items-center gap-2">
         <FilterPills
@@ -219,6 +233,51 @@ function Results({ result, initialIgnored, feedback }: { result: AnalysisResult;
 
       {modal && <RatingModal open onClose={closeModal} onSubmit={submitRating} initial={rating} />}
     </>
+  )
+}
+
+/** Proje ve sürüm seçimi: başka bir projenin ya da eski bir sürümün sonuçlarına geçer. */
+function AnalysisPicker({ result }: { result: AnalysisResult }) {
+  const navigate = useNavigate()
+  const projects = useAsync(() => api.listProjects(), [])
+  const versions = useAsync(() => api.getHistory(result.project), [result.project])
+  const withAnalysis = (projects.data ?? []).filter((p) => p.latestAnalysisId)
+  // Admin başkasının analizini açtıysa proje kendi listesinde olmayabilir; yine de seçili görünsün.
+  const projectNames = withAnalysis.some((p) => p.name === result.project) ? withAnalysis.map((p) => p.name) : [result.project, ...withAnalysis.map((p) => p.name)]
+  const versionList = versions.data?.some((v) => v.id === result.analysis_id)
+    ? versions.data
+    : [{ id: result.analysis_id, version: '', createdAt: result.created_at }, ...(versions.data ?? [])]
+
+  const select = 'h-10 min-w-[180px] rounded-xl border border-field bg-white px-3 text-sm font-normal text-ink outline-none focus:border-brand'
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <label className="flex items-center gap-2.5 text-[13px] font-semibold">
+        Proje
+        <select
+          value={result.project}
+          onChange={(e) => {
+            const p = withAnalysis.find((x) => x.name === e.target.value)
+            if (p?.latestAnalysisId) navigate(`/analyses/${p.latestAnalysisId}`)
+          }}
+          className={select}
+        >
+          {projectNames.map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+      </label>
+      <label className="flex items-center gap-2.5 text-[13px] font-semibold">
+        Sürüm
+        <select value={result.analysis_id} onChange={(e) => navigate(`/analyses/${e.target.value}`)} className={select}>
+          {versionList.map((v, i) => (
+            <option key={v.id} value={v.id}>
+              {[v.version, formatDateTime(v.createdAt)].filter(Boolean).join(' - ')}
+              {i === 0 && versions.data?.[0]?.id === v.id ? ' (en son)' : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
   )
 }
 

@@ -15,3 +15,6 @@ pydantic-settings   # ayarları .env / ortam değişkenlerinden okur
 pyjwt               # giriş token'ları (JWT)
 pwdlib[argon2]      # şifre özetleme (Argon2)
 email-validator     # e-posta adresi doğrulama
+
+# PDF raporları
+fpdf2               # PDF üretimi (Türkçe harfler için server/fontlar/ DejaVu)

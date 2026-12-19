@@ -116,6 +116,8 @@ python -m server.yonetim kullanici-yap ornek@eposta.com    # admin yetkisini ger
 | GET | `/api/analizler/{id}` | Kayıtlı analiz sonucu |
 | POST / DELETE | `/api/analizler/{id}/uyarilar/{uyari}/duzeltme` | Düzeltmeyi uygula / geri al (motordaki Command kalıbı). `204` |
 | GET | `/api/analizler/{id}/uyarilar/{uyari}/duzeltilmis-dosya` | Düzeltmesi uygulanmış dosyanın tamamı (indirme) |
+| GET | `/api/analizler/{id}/rapor?kod=true` | Analizin PDF raporu (`rapor.py`). `kod=false` önce/sonra kodu eklemez |
+| GET | `/api/projeler/rapor?proje=AD&kod=true` | Projenin PDF raporu: tüm sürümlerin tablosu + son analizin ayrıntısı |
 | GET | `/api/analizler/{id}/yok-sayilanlar` | Yok sayılan uyarıların kimlikleri |
 | PUT / DELETE | `/api/analizler/{id}/uyarilar/{uyari}/yok-say` | Uyarıyı yok say / geri al. `204` |
 | PUT / DELETE | `/api/analizler/{id}/uyarilar/{uyari}/geri-bildirim` | "Doğru mu?" oyu: `{"oy": "up"}` doğru, `{"oy": "down", "neden"?, "aciklama"?}` yanlış alarm / oyu geri al. `204` |
@@ -130,6 +132,13 @@ benzersiz verilir.
 ile veritabanında saklanır; sunucu yeniden başlasa da kalır. Yüklenen kodun yalnızca uyarı çıkan
 dosyalarının metni saklanır (düzeltilmiş dosyayı indirmek için).
 Hata kodları (`detail` alanında Türkçe açıklama): `400` yanlış uzantı, boş dosya, kötü zip, geçersiz GitHub adresi ya da düzeltmesi olmayan uyarı; `401` giriş yapılmamış, yanlış şifre ya da süresi dolmuş token; `403` devre dışı hesap ya da admin yetkisi yok; `404` analiz / uyarı bulunamadı; `409` düzeltme dosyaya uygulanamadı ya da e-posta zaten kayıtlı; `413` dosya çok büyük; `422` geçersiz form bilgisi.
+
+## PDF raporları (`rapor.py`)
+
+fpdf2 ile sunucuda üretilir. Türkçe harfler için `fontlar/` içindeki DejaVu fontları kullanılır
+(serbest lisans: `fontlar/LICENSE-DejaVu.txt`). Raporda: analiz bilgileri, sayılar, koku dağılımı,
+uyarı tablosu (durum ve geri bildirim), okunamayan dosyalar, geliştiricinin yorumu ve isteğe bağlı
+önce/sonra kod. Ölçüm sonuçları ölçümler sunucuya taşınınca eklenecek.
 
 ## Testler
 

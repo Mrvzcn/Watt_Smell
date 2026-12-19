@@ -34,7 +34,7 @@ from engine.analiz import MOTOR_SURUMU, analiz_et
 from engine.duzeltme import DuzeltmeHatasi, DuzeltmeKomutu
 from engine.kurallar import TUM_KURALLAR
 from engine.parser import DILLER
-from server import admin, geri_bildirim, github, hesap, ozet
+from server import admin, geri_bildirim, github, hesap, ozet, rapor
 from server.ayarlar import ayarlar
 from server.depo import AnalizDeposu, KayitliAnaliz, VeritabaniDeposu
 from server.guvenlik import EN_BUYUK_ZIP, GuvenlikHatasi, zip_ac
@@ -307,6 +307,49 @@ def duzeltilmis_dosya(kimlik: str, uyari_id: str, kullanici: Kullanici = Depends
         media_type="text/plain; charset=utf-8",
         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(ad)}"},
     )
+
+
+# ---------------------------------------------------------------------------
+# PDF raporları
+# ---------------------------------------------------------------------------
+def _pdf_cevabi(icerik: bytes, ad: str) -> Response:
+    return Response(
+        content=icerik,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(ad)}"},
+    )
+
+
+def _dosya_adi(proje: str, ek: str) -> str:
+    temiz = "".join(c if c.isalnum() or c in "-_" else "-" for c in proje).strip("-") or "proje"
+    return f"wattsmell-{temiz}-{ek}.pdf"
+
+
+@app.get("/api/analizler/{kimlik}/rapor")
+def analiz_raporu(kimlik: str, kod: bool = True, kullanici: Kullanici = Depends(gecerli_kullanici)) -> Response:
+    """Tek analizin PDF raporu. `kod=false` ise önce/sonra kod bölümü eklenmez."""
+    analiz = _analiz(kimlik, kullanici)
+    with OturumAc() as oturum:
+        gb = geri_bildirim.analizin(oturum, kimlik)
+    icerik = rapor.analiz_raporu(rapor.RaporGirdisi(kimlik, analiz, gb), kod=kod)
+    return _pdf_cevabi(icerik, _dosya_adi(analiz.sonuc.get("project", ""), kimlik))
+
+
+@app.get("/api/projeler/rapor")
+def proje_raporu(proje: str, kod: bool = True, kullanici: Kullanici = Depends(gecerli_kullanici)) -> Response:
+    """Projenin PDF raporu: tüm sürümlerin tablosu + son analizin ayrıntısı. Proje adıyla seçilir."""
+    with OturumAc() as oturum:
+        surumler = ozet.analizler(oturum, kullanici.id, proje)
+        if not surumler:
+            raise HTTPException(404, "Proje bulunamadı.")
+        son_id = surumler[0].id
+        gb = geri_bildirim.analizin(oturum, son_id)
+    son = depo.getir(son_id)
+    satirlar = [
+        rapor.SurumSatiri(str(a.sira), a.tarih, a.kaynak, a.uyari_sayisi, a.duzeltilen) for a in surumler
+    ]
+    icerik = rapor.proje_raporu(rapor.RaporGirdisi(son_id, son, gb, satirlar), kod=kod)
+    return _pdf_cevabi(icerik, _dosya_adi(proje, "rapor"))
 
 
 @app.get("/api/analizler/{kimlik}/yok-sayilanlar")

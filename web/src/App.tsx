@@ -5,7 +5,6 @@ import { AppLayout } from '@/components/AppLayout'
 import { ToastProvider } from '@/components/Toast'
 import { AdminFeedbackPage } from '@/pages/admin/AdminFeedbackPage'
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage'
-import { ComingSoonPage } from '@/pages/ComingSoonPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { FixPage } from '@/pages/FixPage'
 import { HistoryPage } from '@/pages/HistoryPage'
@@ -59,10 +58,6 @@ export const routes: RouteObject[] = [
       { path: '/admin', element: <Navigate to="/dashboard" replace /> },
       { path: '/admin/kullanicilar', element: <Navigate to="/users" replace /> },
       { path: '/admin/geri-bildirimler', element: <Navigate to="/feedback" replace /> },
-      {
-        path: '/settings',
-        element: <ComingSoonPage title="Ayarlar" icon="sliders" text="Hesap, bildirim ve analiz ayarları burada olacak. Bu ekran P2 önceliğinde; tasarımı henüz yapılmadı." />,
-      },
     ],
   },
   { path: '*', element: <NotFoundPage /> },

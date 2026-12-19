@@ -209,6 +209,16 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
       return { blob: await cevap.blob(), filename: dosyaAdi(cevap) ?? 'duzeltilmis.txt' }
     },
 
+    async downloadAnalysisReport(analysisId, withCode = true) {
+      const cevap = await istek(`/api/analizler/${encodeURIComponent(analysisId)}/rapor?kod=${withCode}`)
+      return { blob: await cevap.blob(), filename: dosyaAdi(cevap) ?? `wattsmell-${analysisId}.pdf` }
+    },
+
+    async downloadProjectReport(project, withCode = true) {
+      const cevap = await istek(`/api/projeler/rapor?proje=${encodeURIComponent(project)}&kod=${withCode}`)
+      return { blob: await cevap.blob(), filename: dosyaAdi(cevap) ?? 'wattsmell-rapor.pdf' }
+    },
+
     async getAdminOverview() {
       const o = await json<SunucuAdminOzeti>('/api/admin/ozet')
       return {
@@ -398,7 +408,7 @@ const analizOzeti = (a: SunucuAnalizOzeti): AnalysisSummary => ({
   projectName: a.proje,
   source: kaynakTuru(a.kaynak_turu),
   sourceLabel: a.kaynak,
-  version: `#${a.sira}`,
+  version: String(a.sira),
   createdAt: a.tarih,
   smellCount: a.uyari_sayisi,
   fixedCount: a.duzeltilen,

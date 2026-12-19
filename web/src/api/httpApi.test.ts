@@ -155,7 +155,7 @@ describe('httpApi', () => {
       projectName: 'uygulama',
       source: 'github',
       sourceLabel: 'github.com/ornek/uygulama · main',
-      version: '#2',
+      version: '2',
       createdAt: '2026-12-18T21:00:00Z',
       smellCount: 3,
       fixedCount: 1,
@@ -192,7 +192,7 @@ describe('httpApi', () => {
       },
     ])
     expect(await a.listHistoryProjects()).toEqual(['uygulama'])
-    expect((await a.getHistory('uygulama & co'))[0].version).toBe('#2')
+    expect((await a.getHistory('uygulama & co'))[0].version).toBe('2')
     expect((fetch.mock.calls[2] as unknown as [string])[0]).toBe('http://sunucu:8000/api/analizler?proje=uygulama%20%26%20co')
   })
 
@@ -333,5 +333,19 @@ describe('httpApi', () => {
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
     expect(`${init.method} ${url}`).toBe('POST http://sunucu:8000/api/admin/kullanicilar')
     expect(init.body).toBe(JSON.stringify({ ad: 'Zeynep', eposta: 'zeynep@o.com', sifre: 'gecici-sifre', rol: 'admin' }))
+  })
+
+  it('PDF raporlarını doğru adreslerden indirir', async () => {
+    const pdf = () =>
+      new Response('%PDF-1.4', {
+        headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': "attachment; filename*=UTF-8''wattsmell-hava-durumu-rapor.pdf" },
+      })
+    const fetch = fakeFetch(pdf(), pdf())
+    const a = api()
+    expect((await a.downloadAnalysisReport('a_1')).filename).toBe('wattsmell-hava-durumu-rapor.pdf')
+    const r = await a.downloadProjectReport('hava durumu', false)
+    expect(r.blob.size).toBeGreaterThan(0)
+    const urls = fetch.mock.calls.map((c) => (c as unknown as [string])[0].replace('http://sunucu:8000', ''))
+    expect(urls).toEqual(['/api/analizler/a_1/rapor?kod=true', '/api/projeler/rapor?proje=hava%20durumu&kod=false'])
   })
 })

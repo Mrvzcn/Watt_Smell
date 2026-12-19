@@ -68,6 +68,11 @@ export interface WattSmellApi {
   undoFix(analysisId: string, findingId: string): Promise<void>
   downloadFixedFile(analysisId: string, findingId: string): Promise<{ blob: Blob; filename: string }>
 
+  /** Tek analizin PDF raporu; `withCode` önce/sonra kod bölümünü ekler */
+  downloadAnalysisReport(analysisId: string, withCode?: boolean): Promise<{ blob: Blob; filename: string }>
+  /** Projenin PDF raporu: tüm sürümler + son analizin ayrıntısı */
+  downloadProjectReport(project: string, withCode?: boolean): Promise<{ blob: Blob; filename: string }>
+
   getMeasurements(): Promise<{ setup: MeasurementSetup; results: MeasurementResult[] }>
   downloadMeasurementsCsv(): Promise<Blob>
 
