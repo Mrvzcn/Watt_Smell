@@ -31,6 +31,44 @@ describe('yetki ve menü', () => {
   })
 })
 
+describe('Şifre sıfırlama', () => {
+  it('Şifremi unuttum e-postaya bağlantı ister', async () => {
+    const user = userEvent.setup()
+    renderApp('/login', null)
+    await user.type(await screen.findByLabelText(/^E-posta/), 'ali@ornek.com')
+    await user.click(screen.getByRole('button', { name: 'Şifremi unuttum' }))
+    const dialog = screen.getByRole('dialog', { name: 'Şifremi unuttum' })
+    expect(within(dialog).getByLabelText(/^E-posta/)).toHaveValue('ali@ornek.com')
+    await user.click(within(dialog).getByRole('button', { name: 'Bağlantı gönder' }))
+    expect(await within(dialog).findByText(/sıfırlama bağlantısı gönderdik/)).toBeInTheDocument()
+  })
+
+  it('bağlantıdaki token ile yeni şifre kaydedilir', async () => {
+    const user = userEvent.setup()
+    renderApp('/reset-password?token=abc123def456', null)
+    await user.type(await screen.findByLabelText(/^Yeni şifre$/), 'yeni-sifre-1')
+    await user.type(screen.getByLabelText(/^Yeni şifre tekrar/), 'baska-sifre')
+    await user.click(screen.getByRole('button', { name: 'Şifreyi değiştir' }))
+    expect(screen.getByText('Şifreler aynı değil.')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText(/^Yeni şifre tekrar/))
+    await user.type(screen.getByLabelText(/^Yeni şifre tekrar/), 'yeni-sifre-1')
+    await user.click(screen.getByRole('button', { name: 'Şifreyi değiştir' }))
+    expect(await screen.findByText(/Şifren değiştirildi/)).toBeInTheDocument()
+  })
+
+  it('geçersiz ya da eksik bağlantıda uyarı gösterir', async () => {
+    const user = userEvent.setup()
+    renderApp('/reset-password', null)
+    expect(await screen.findByText(/Bağlantı eksik/)).toBeInTheDocument()
+    cleanup()
+    renderApp('/reset-password?token=gecersiz', null)
+    await user.type(await screen.findByLabelText(/^Yeni şifre$/), 'yeni-sifre-1')
+    await user.type(screen.getByLabelText(/^Yeni şifre tekrar/), 'yeni-sifre-1')
+    await user.click(screen.getByRole('button', { name: 'Şifreyi değiştir' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('süresi dolmuş')
+  })
+})
+
 describe('Analiz Sonuçları', () => {
   const A = '/analyses/a_20261214_2312'
 
@@ -95,6 +133,28 @@ describe('Analiz Sonuçları', () => {
     expect(screen.queryByRole('group', { name: 'Neden yanlış?' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Yanlış uyarı' })[0]).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Neden yanlış olduğunu ekle' })).toBeInTheDocument()
+  })
+
+  it('örnek veri modunda PDF rapor düğmesi açıklayıcı uyarı verir', async () => {
+    const user = userEvent.setup()
+    renderApp(A)
+    await user.click(await screen.findByRole('button', { name: 'PDF rapor' }))
+    expect(await screen.findByText(/yalnızca sunucuya bağlıyken/)).toBeInTheDocument()
+  })
+
+  it('proje ve sürüm seçiciyle başka analize geçilir', async () => {
+    const user = userEvent.setup()
+    const router = renderApp(A)
+    const proje = await screen.findByRole('combobox', { name: 'Proje' })
+    await screen.findByRole('option', { name: 'SensorDemo' })
+    await user.selectOptions(proje, 'SensorDemo')
+    expect(router.state.location.pathname).toBe('/analyses/a_121')
+    expect(await screen.findByRole('combobox', { name: 'Proje' })).toHaveValue('SensorDemo')
+
+    const surum = screen.getByRole('combobox', { name: 'Sürüm' })
+    await screen.findByRole('option', { name: /v0\.2/ })
+    await user.selectOptions(surum, 'a_117')
+    expect(router.state.location.pathname).toBe('/analyses/a_117')
   })
 
   it('şüpheli uyarı yok sayılır ve geri alınır', async () => {
@@ -181,6 +241,37 @@ describe('Admin sayfaları', () => {
     await user.click(screen.getByRole('button', { name: 'Tümü' }))
     expect(await screen.findAllByText('👍 Doğru')).toHaveLength(2)
     expect(screen.getByText('Değerlendirmeler')).toBeInTheDocument()
+  })
+
+  it('arayüzden yeni admin eklenir; aynı e-posta reddedilir', async () => {
+    const user = userEvent.setup()
+    renderApp('/users', admin)
+    await screen.findByText('test@ornek.edu.tr')
+    await user.click(screen.getByRole('button', { name: 'Kullanıcı ekle' }))
+    const dialog = screen.getByRole('dialog', { name: 'Kullanıcı ekle' })
+
+    await user.click(within(dialog).getByRole('button', { name: 'Ekle' }))
+    expect(within(dialog).getByText('Şifre en az 8 karakter olmalı.')).toBeInTheDocument()
+
+    await user.type(within(dialog).getByLabelText(/^Ad soyad/), 'Zeynep Kaya')
+    await user.type(within(dialog).getByLabelText(/^E-posta/), 'zeynep@ornek.edu.tr')
+    await user.click(within(dialog).getByRole('button', { name: 'Rastgele üret' }))
+    expect((within(dialog).getByLabelText(/^Geçici şifre/) as HTMLInputElement).value).toHaveLength(12)
+    await user.selectOptions(within(dialog).getByLabelText('Rol'), 'admin')
+    await user.click(within(dialog).getByRole('button', { name: 'Ekle' }))
+
+    expect(await screen.findByText('zeynep@ornek.edu.tr')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const row = screen.getByText('zeynep@ornek.edu.tr').closest('tr')!
+    expect(within(row).getByRole('combobox', { name: 'Zeynep Kaya rolü' })).toHaveValue('admin')
+
+    await user.click(screen.getByRole('button', { name: 'Kullanıcı ekle' }))
+    const again = screen.getByRole('dialog', { name: 'Kullanıcı ekle' })
+    await user.type(within(again).getByLabelText(/^Ad soyad/), 'Başka')
+    await user.type(within(again).getByLabelText(/^E-posta/), 'zeynep@ornek.edu.tr')
+    await user.type(within(again).getByLabelText(/^Geçici şifre/), 'gecici-sifre')
+    await user.click(within(again).getByRole('button', { name: 'Ekle' }))
+    expect(await within(again).findByRole('alert')).toHaveTextContent('Bu e-posta ile kayıtlı bir hesap var.')
   })
 
   it('kullanıcıyı devre dışı bırakır', async () => {

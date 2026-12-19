@@ -4,7 +4,8 @@ import { useAuth } from '@/auth/AuthContext'
 import { Icon } from '@/components/Icon'
 import { LogoMark } from '@/components/Logo'
 import { SegmentedTabs } from '@/components/ui'
-import { useToast } from '@/components/Toast'
+import { Modal } from '@/components/Modal'
+import { api } from '@/api'
 import { cx } from '@/lib/cx'
 import { isEmail } from '@/lib/validation'
 
@@ -30,15 +31,14 @@ export function LoginPage() {
   const { user, login, register } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const notify = useToast()
   const [mode, setMode] = useState<Mode>('login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [password2, setPassword2] = useState('')
-  const [remember, setRemember] = useState(true)
   const [errors, setErrors] = useState<Errors>({})
   const [busy, setBusy] = useState(false)
+  const [forgot, setForgot] = useState(false)
 
   const from = (location.state as { from?: string } | null)?.from ?? '/dashboard'
   if (user && !busy) return <Navigate to={from} replace />
@@ -61,7 +61,7 @@ export function LoginPage() {
     if (Object.keys(e).length) return
     setBusy(true)
     try {
-      if (isLogin) await login(email, password, remember)
+      if (isLogin) await login(email, password, true) // oturum tarayıcı kapansa da kalır
       else await register(name, email, password)
       navigate(from, { replace: true })
     } catch (err) {
@@ -179,12 +179,8 @@ export function LoginPage() {
               </Field>
             )}
             {isLogin && (
-              <div className="flex items-center justify-between text-sm">
-                <label className="flex items-center gap-2 text-mid">
-                  <input type="checkbox" className="size-[18px] accent-brand" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-                  Beni hatırla
-                </label>
-                <button type="button" className="border-none bg-transparent p-0 font-semibold text-brand hover:text-brand-hover" onClick={() => notify('Şifre sıfırlama sunucu bağlandığında açılacak.')}>
+              <div className="flex items-center justify-end text-sm">
+                <button type="button" className="border-none bg-transparent p-0 font-semibold text-brand hover:text-brand-hover" onClick={() => setForgot(true)}>
                   Şifremi unuttum
                 </button>
               </div>
@@ -208,9 +204,8 @@ export function LoginPage() {
             </button>
           </form>
 
-          <p className="m-0 text-xs leading-relaxed text-muted">
-            Yeni hesaplar <strong className="text-mid">Kullanıcı</strong> rolüyle açılır. Admin yetkisini yalnızca mevcut bir admin verebilir.
-          </p>
+          {forgot && <ForgotPasswordModal initialEmail={email} onClose={() => setForgot(false)} />}
+
         </div>
       </section>
     </div>
@@ -224,5 +219,70 @@ function Field({ label, error, children }: { label: string; error?: string; chil
       {children}
       {error && <span className="text-xs font-medium text-high-text">{error}</span>}
     </label>
+  )
+}
+
+/** "Şifremi unuttum": e-postaya sıfırlama bağlantısı ister. */
+function ForgotPasswordModal({ initialEmail, onClose }: { initialEmail: string; onClose: () => void }) {
+  const [email, setEmail] = useState(initialEmail)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState(false)
+
+  const submit = async (ev: FormEvent) => {
+    ev.preventDefault()
+    if (!isEmail(email)) {
+      setError('Geçerli bir e-posta adresi yaz.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await api.requestPasswordReset(email)
+      setSent(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'İstek gönderilemedi.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} labelledBy="forgot-title">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <h2 id="forgot-title" className="m-0 font-display text-[22px] font-bold">
+            Şifremi unuttum
+          </h2>
+          <p className="m-0 text-sm text-muted">E-postana şifreni yenilemen için bir bağlantı gönderelim.</p>
+        </div>
+        <button type="button" aria-label="Kapat" onClick={onClose} className="flex size-9 flex-none items-center justify-center rounded-[10px] border-none bg-divider">
+          <Icon name="close" size={16} strokeWidth={2.2} color="#33403A" />
+        </button>
+      </div>
+      {sent ? (
+        <div className="flex flex-col gap-4">
+          <p role="status" className="m-0 rounded-[10px] bg-brand-soft px-3 py-2.5 text-sm font-medium text-brand-hover">
+            Bu e-posta kayıtlıysa sıfırlama bağlantısı gönderdik. Gelen kutunu (ve spam klasörünü) kontrol et. Bağlantı 1 saat geçerli.
+          </p>
+          <button type="button" onClick={onClose} className="h-12 rounded-xl border-none bg-brand text-[15px] font-semibold text-white hover:bg-brand-hover">
+            Tamam
+          </button>
+        </div>
+      ) : (
+        <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+          <Field label="E-posta" error={error}>
+            <input className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!error} />
+          </Field>
+          <button
+            type="submit"
+            disabled={busy}
+            className={cx('h-12 rounded-xl border-none text-[15px] font-semibold text-white', busy ? 'bg-brand-mid' : 'bg-brand hover:bg-brand-hover')}
+          >
+            {busy ? 'Gönderiliyor…' : 'Bağlantı gönder'}
+          </button>
+        </form>
+      )}
+    </Modal>
   )
 }

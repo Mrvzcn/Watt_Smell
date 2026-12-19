@@ -81,7 +81,16 @@ Tüm uç noktalar `/api/admin/` altındadır ve `admin_gerekli` ile korunur (adm
 | GET | `/api/admin/geri-bildirimler?koku=&oy=` | Oylar (kim, proje, kural, dosya:satır, oy, neden, açıklama), en yeni 200 |
 | GET | `/api/admin/degerlendirmeler` | Yıldızlar ve yorumlar, en yeni 200 |
 | GET | `/api/admin/kullanicilar` | Kullanıcılar: rol, durum, proje / analiz sayısı, son giriş |
+| POST | `/api/admin/kullanicilar` | Yeni hesap aç: `{"ad", "eposta", "sifre", "rol": "user"\|"admin"}` (şifre geçici, en az 8 karakter). Aynı e-posta `409`. `201` |
 | PATCH | `/api/admin/kullanicilar/{id}` | `{"rol": "user"\|"admin", "aktif": true\|false}`. Admin kendini değiştiremez, son aktif admin kaldırılamaz (`400`) |
+
+## Şifre sıfırlama (`hesap.py`, `eposta.py`)
+
+- "Şifremi unuttum" denince e-postaya `WEB_ADRESI/reset-password?token=...` bağlantısı gider.
+  Bağlantı 60 dakika geçerli ve tek kullanımlıktır; veritabanında token'ın yalnızca SHA-256 özeti saklanır.
+- E-posta için `server/.env` içinde SMTP ayarları gerekir (`.env.example`'daki Gmail örneğine bak).
+  **SMTP ayarlanmamışsa e-posta gönderilmez, bağlantı sunucu konsoluna yazılır**; geliştirmede oradan kopyalanır.
+- Cevap e-posta kayıtlı olsa da olmasa da aynıdır: hangi adreslerin kayıtlı olduğu öğrenilemez.
 
 ## Giriş ve yetki (`hesap.py`, `yetki.py`, `yonetim.py`)
 
@@ -90,7 +99,8 @@ Tüm uç noktalar `/api/admin/` altındadır ve `admin_gerekli` ile korunur (adm
   `Authorization: Bearer <token>` başlığıyla gönderir. Analiz endpoint'lerinin hepsi giriş ister (`401`).
 - Her kullanıcı yalnızca kendi analizlerini görür; başkasının analizi `404` döner. Admin hepsini görebilir.
 - Rol token'dan değil veritabanından okunur; rol değişikliği hemen geçerli olur.
-- Kayıt olan herkes `user` rolündedir. İlk admin komut satırından verilir (hesap önce siteden açılmalı):
+- Kayıt olan herkes `user` rolündedir. Admin, Kullanıcılar sayfasından başkasını admin yapabilir ya da yeni
+  admin hesabı açabilir. Sistemdeki **ilk** admin komut satırından verilir (hesap önce siteden açılmalı):
 
 ```
 python -m server.yonetim admin-yap ornek@eposta.com
@@ -105,6 +115,8 @@ python -m server.yonetim kullanici-yap ornek@eposta.com    # admin yetkisini ger
 | POST | `/api/hesap/kayit` | JSON: `{"ad", "eposta", "sifre"}` (şifre en az 8 karakter). `201`: `{"token", "kullanici": {"id", "ad", "eposta", "rol"}}` |
 | POST | `/api/hesap/giris` | JSON: `{"eposta", "sifre"}`. Cevap kayıttaki gibi |
 | GET | `/api/hesap/ben` | Token'ın sahibi olan kullanıcı |
+| POST | `/api/hesap/sifre-unuttum` | `{"eposta"}`: kayıtlıysa sıfırlama bağlantısı e-postalanır. Her durumda `204` |
+| POST | `/api/hesap/sifre-sifirla` | `{"token", "sifre"}`: yeni şifreyi kaydeder. Geçersiz / süresi dolmuş bağlantı `400` |
 | POST | `/api/analizler` | Form: `dosya` (.zip en fazla 50 MB, ya da .java/.kt en fazla 1 MB), `kokular` (isteğe bağlı, tekrarlanabilir: wakelock / location / sensor). Proje adı dosya adından alınır |
 | POST | `/api/analizler/github` | JSON: `{"url": "https://github.com/kullanici/depo", "dal": "main", "kokular": ["wakelock"]}`. Proje adı depo adıdır |
 | GET | `/api/projeler` | Kullanıcının projeleri (Projelerim): analiz sayısı, açık koku, diller, son analiz |
@@ -114,6 +126,8 @@ python -m server.yonetim kullanici-yap ornek@eposta.com    # admin yetkisini ger
 | GET | `/api/analizler/{id}` | Kayıtlı analiz sonucu |
 | POST / DELETE | `/api/analizler/{id}/uyarilar/{uyari}/duzeltme` | Düzeltmeyi uygula / geri al (motordaki Command kalıbı). `204` |
 | GET | `/api/analizler/{id}/uyarilar/{uyari}/duzeltilmis-dosya` | Düzeltmesi uygulanmış dosyanın tamamı (indirme) |
+| GET | `/api/analizler/{id}/rapor?kod=true` | Analizin PDF raporu (`rapor.py`). `kod=false` önce/sonra kodu eklemez |
+| GET | `/api/projeler/rapor?proje=AD&kod=true` | Projenin PDF raporu: tüm sürümlerin tablosu + son analizin ayrıntısı |
 | GET | `/api/analizler/{id}/yok-sayilanlar` | Yok sayılan uyarıların kimlikleri |
 | PUT / DELETE | `/api/analizler/{id}/uyarilar/{uyari}/yok-say` | Uyarıyı yok say / geri al. `204` |
 | PUT / DELETE | `/api/analizler/{id}/uyarilar/{uyari}/geri-bildirim` | "Doğru mu?" oyu: `{"oy": "up"}` doğru, `{"oy": "down", "neden"?, "aciklama"?}` yanlış alarm / oyu geri al. `204` |
@@ -128,6 +142,13 @@ benzersiz verilir.
 ile veritabanında saklanır; sunucu yeniden başlasa da kalır. Yüklenen kodun yalnızca uyarı çıkan
 dosyalarının metni saklanır (düzeltilmiş dosyayı indirmek için).
 Hata kodları (`detail` alanında Türkçe açıklama): `400` yanlış uzantı, boş dosya, kötü zip, geçersiz GitHub adresi ya da düzeltmesi olmayan uyarı; `401` giriş yapılmamış, yanlış şifre ya da süresi dolmuş token; `403` devre dışı hesap ya da admin yetkisi yok; `404` analiz / uyarı bulunamadı; `409` düzeltme dosyaya uygulanamadı ya da e-posta zaten kayıtlı; `413` dosya çok büyük; `422` geçersiz form bilgisi.
+
+## PDF raporları (`rapor.py`)
+
+fpdf2 ile sunucuda üretilir. Türkçe harfler için `fontlar/` içindeki DejaVu fontları kullanılır
+(serbest lisans: `fontlar/LICENSE-DejaVu.txt`). Raporda: analiz bilgileri, sayılar, koku dağılımı,
+uyarı tablosu (durum ve geri bildirim), okunamayan dosyalar, geliştiricinin yorumu ve isteğe bağlı
+önce/sonra kod. Ölçüm sonuçları ölçümler sunucuya taşınınca eklenecek.
 
 ## Testler
 

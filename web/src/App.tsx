@@ -5,7 +5,6 @@ import { AppLayout } from '@/components/AppLayout'
 import { ToastProvider } from '@/components/Toast'
 import { AdminFeedbackPage } from '@/pages/admin/AdminFeedbackPage'
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage'
-import { ComingSoonPage } from '@/pages/ComingSoonPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { FixPage } from '@/pages/FixPage'
 import { HistoryPage } from '@/pages/HistoryPage'
@@ -15,12 +14,15 @@ import { MeasurementsPage } from '@/pages/MeasurementsPage'
 import { NewAnalysisPage } from '@/pages/NewAnalysisPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProjectsPage } from '@/pages/ProjectsPage'
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { ResultsPage } from '@/pages/ResultsPage'
 import { SplashPage } from '@/pages/SplashPage'
 
 export const routes: RouteObject[] = [
   { path: '/', element: <SplashPage /> },
   { path: '/login', element: <LoginPage /> },
+  // Şifre sıfırlama e-postasındaki bağlantı buraya gelir (server/hesap.py)
+  { path: '/reset-password', element: <ResetPasswordPage /> },
   {
     element: (
       <RequireAuth>
@@ -59,10 +61,6 @@ export const routes: RouteObject[] = [
       { path: '/admin', element: <Navigate to="/dashboard" replace /> },
       { path: '/admin/kullanicilar', element: <Navigate to="/users" replace /> },
       { path: '/admin/geri-bildirimler', element: <Navigate to="/feedback" replace /> },
-      {
-        path: '/settings',
-        element: <ComingSoonPage title="Ayarlar" icon="sliders" text="Hesap, bildirim ve analiz ayarları burada olacak. Bu ekran P2 önceliğinde; tasarımı henüz yapılmadı." />,
-      },
     ],
   },
   { path: '*', element: <NotFoundPage /> },

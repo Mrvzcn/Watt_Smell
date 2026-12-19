@@ -40,6 +40,10 @@ export interface WattSmellApi {
   /** Giriş yapar; kullanıcı bilgisini ve sonraki isteklerde kullanılacak token'ı döndürür */
   login(email: string, password: string): Promise<Session>
   register(name: string, email: string, password: string): Promise<Session>
+  /** Kayıtlıysa e-postaya sıfırlama bağlantısı gönderilir; cevap her durumda aynıdır */
+  requestPasswordReset(email: string): Promise<void>
+  /** E-postadaki bağlantının token'ı ile yeni şifreyi kaydeder */
+  resetPassword(token: string, password: string): Promise<void>
 
   getDashboard(): Promise<Dashboard>
   listProjects(): Promise<Project[]>
@@ -68,6 +72,11 @@ export interface WattSmellApi {
   undoFix(analysisId: string, findingId: string): Promise<void>
   downloadFixedFile(analysisId: string, findingId: string): Promise<{ blob: Blob; filename: string }>
 
+  /** Tek analizin PDF raporu; `withCode` önce/sonra kod bölümünü ekler */
+  downloadAnalysisReport(analysisId: string, withCode?: boolean): Promise<{ blob: Blob; filename: string }>
+  /** Projenin PDF raporu: tüm sürümler + son analizin ayrıntısı */
+  downloadProjectReport(project: string, withCode?: boolean): Promise<{ blob: Blob; filename: string }>
+
   getMeasurements(): Promise<{ setup: MeasurementSetup; results: MeasurementResult[] }>
   downloadMeasurementsCsv(): Promise<Blob>
 
@@ -81,8 +90,18 @@ export interface WattSmellApi {
   /** Analiz puanları ve yorumlar, en yeni başta */
   listAdminRatings(): Promise<AdminRating[]>
   listUsers(): Promise<AdminUser[]>
+  /** Admin yeni hesap açar (admin dahil); aynı e-posta varsa 409 */
+  createUser(input: NewUserInput): Promise<AdminUser>
   /** Rolü değiştirir ya da hesabı devre dışı bırakır; güncel kullanıcıyı döndürür */
   updateUser(userId: string, change: { role?: Role; active?: boolean }): Promise<AdminUser>
+}
+
+export interface NewUserInput {
+  name: string
+  email: string
+  /** Geçici şifre (en az 8 karakter); kişiye iletilir */
+  password: string
+  role: Role
 }
 
 export interface AdminFeedbackFilter {

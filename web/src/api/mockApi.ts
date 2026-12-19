@@ -65,6 +65,15 @@ export function createMockApi(): WattSmellApi {
       return { user: { id: `u_${Date.now()}`, name: name.trim(), email: email.trim(), role: 'user' }, token: '' }
     },
 
+    async requestPasswordReset() {
+      await wait(LATENCY)
+    },
+
+    async resetPassword(token) {
+      await wait(LATENCY)
+      if (token === 'gecersiz') throw new ApiError('Bağlantı geçersiz ya da süresi dolmuş. Yeniden şifre sıfırlama iste.', 400)
+    },
+
     async getDashboard() {
       await wait(LATENCY)
       return data.dashboard
@@ -159,6 +168,16 @@ export function createMockApi(): WattSmellApi {
       return { blob: new Blob([f.after + '\n'], { type: 'text/plain;charset=utf-8' }), filename: fileName(f.file) }
     },
 
+    async downloadAnalysisReport() {
+      await wait(LATENCY)
+      throw new ApiError('PDF rapor yalnızca sunucuya bağlıyken oluşturulabilir (örnek veri modu).', 501)
+    },
+
+    async downloadProjectReport() {
+      await wait(LATENCY)
+      throw new ApiError('PDF rapor yalnızca sunucuya bağlıyken oluşturulabilir (örnek veri modu).', 501)
+    },
+
     async getMeasurements() {
       await wait(LATENCY)
       return { setup: data.measurementSetup, results: data.measurements }
@@ -200,6 +219,25 @@ export function createMockApi(): WattSmellApi {
     async listUsers() {
       await wait(LATENCY)
       return users.map((u) => ({ ...u }))
+    },
+
+    async createUser(input) {
+      await wait(LATENCY)
+      const email = input.email.trim().toLowerCase()
+      if (users.some((u) => u.email.toLowerCase() === email)) throw new ApiError('Bu e-posta ile kayıtlı bir hesap var.', 409)
+      const u = {
+        id: `u_${users.length + 1}_${Date.now()}`,
+        name: input.name.trim(),
+        email,
+        role: input.role,
+        active: true,
+        projectCount: 0,
+        analysisCount: 0,
+        createdAt: new Date().toISOString(),
+        lastLogin: null,
+      }
+      users.push(u)
+      return { ...u }
     },
 
     async updateUser(userId, change) {

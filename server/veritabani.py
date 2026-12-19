@@ -34,6 +34,19 @@ class Kullanici(Taban):
     son_giris: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class SifreSifirlama(Taban):
+    """Şifre sıfırlama bağlantısı. Token'ın kendisi değil, SHA-256 özeti saklanır; tek kullanımlıktır."""
+
+    __tablename__ = "sifre_sifirlamalar"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kullanici_id: Mapped[int] = mapped_column(ForeignKey("kullanicilar.id", ondelete="CASCADE"), index=True)
+    token_ozeti: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    son_gecerlilik: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    kullanildi: Mapped[bool] = mapped_column(Boolean, default=False)
+    olusturulma: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=simdi)
+
+
 class Proje(Taban):
     """Bir kullanıcının projesi. Aynı adla (zip adı / depo adı) yapılan analizler aynı projeye eklenir."""
 

@@ -32,6 +32,19 @@ class Ayarlar(BaseSettings):
     # Web arayüzünün adresleri (virgülle ayrılmış). Yayında sitenin adresi eklenir.
     cors_adresleri: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # Web arayüzünün adresi: şifre sıfırlama e-postasındaki bağlantı buna göre kurulur.
+    web_adresi: str = "http://localhost:5173"
+
+    # Şifre sıfırlama e-postaları için SMTP (ör. Gmail: smtp.gmail.com, 587, uygulama şifresi).
+    # SMTP_SUNUCU boşsa e-posta gönderilmez; bağlantı sunucu konsoluna yazılır (geliştirme).
+    smtp_sunucu: str = ""
+    smtp_port: int = 587
+    smtp_kullanici: str = ""
+    smtp_sifre: str = ""
+    smtp_gonderen: str = ""      # boşsa smtp_kullanici
+    smtp_gonderen_adi: str = "WattSmell"   # gelen kutusunda görünen gönderen adı
+    sifirlama_gecerlilik_dakika: int = 60
+
     @property
     def cors_listesi(self) -> list[str]:
         return [a.strip() for a in self.cors_adresleri.split(",") if a.strip()]

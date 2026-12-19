@@ -5,19 +5,22 @@ Hepsi `admin_gerekli` ile korunur: admin olmayan 403 alır.
 - Genel bakış: kullanıcı / analiz sayısı, yanlış alarm oranı, memnuniyet, kural başına isabet ve yanlış nedenleri
 - Geri bildirimler: tek tek oylar (kim, hangi projede, hangi kural, dosya:satır, doğru/yanlış, neden, açıklama)
 - Değerlendirmeler: yıldızlar ve yorumlar
-- Kullanıcılar: liste, rol değiştirme, hesabı devre dışı bırakma
+- Kullanıcılar: liste, yeni hesap / admin ekleme, rol değiştirme, hesabı devre dışı bırakma
 """
 from collections import Counter
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from engine.kurallar import TUM_KURALLAR
 from server.geri_bildirim import NEDENLER, Neden, Oy
+from server.hesap import KayitIstegi
 from server.veritabani import AnalizKaydi, GeriBildirim, Kullanici, OturumAc, Proje, Puan
-from server.yetki import admin_gerekli
+from server.yetki import admin_gerekli, sifre_ozetle
 
 router = APIRouter(prefix="/api/admin", tags=["Admin"], dependencies=[Depends(admin_gerekli)])
 
@@ -182,6 +185,25 @@ def _kullanicilar(oturum) -> list[AdminKullanicisi]:
 def kullanicilar() -> list[AdminKullanicisi]:
     with OturumAc() as oturum:
         return _kullanicilar(oturum)
+
+
+class YeniKullanici(KayitIstegi):
+    """Admin'in açtığı hesap: kayıt formundaki alanlar + rol. Şifre geçicidir, kişiye iletilir."""
+    rol: Literal["user", "admin"] = "user"
+
+
+@router.post("/kullanicilar", status_code=201)
+def kullanici_ekle(istek: YeniKullanici) -> AdminKullanicisi:
+    """Yeni hesap açar (admin dahil). Aynı e-posta varsa 409."""
+    eposta = istek.eposta.strip().lower()
+    with OturumAc() as oturum:
+        k = Kullanici(ad=istek.ad, eposta=eposta, sifre_ozeti=sifre_ozetle(istek.sifre), rol=istek.rol)
+        oturum.add(k)
+        try:
+            oturum.commit()
+        except IntegrityError:
+            raise HTTPException(409, "Bu e-posta ile kayıtlı bir hesap var.") from None
+        return next(u for u in _kullanicilar(oturum) if u.id == k.id)
 
 
 @router.patch("/kullanicilar/{kullanici_id}")

@@ -42,7 +42,8 @@ src/
 | Rota | Ekran |
 |---|---|
 | `/` | Açılış animasyonu → `/login` |
-| `/login` | Giriş / Kayıt |
+| `/login` | Giriş / Kayıt (Şifremi unuttum dahil) |
+| `/reset-password?token=` | E-postadaki bağlantıyla açılan yeni şifre sayfası |
 | `/dashboard` | Dashboard (admin için sistem genel bakışı) |
 | `/projects` | Projelerim |
 | `/analyses/new` | Yeni Analiz |
@@ -52,7 +53,6 @@ src/
 | `/history` | Analiz Geçmişi (Raporlar da şimdilik buraya gider) |
 | `/users` | Kullanıcılar (yalnızca admin): rol, devre dışı bırakma |
 | `/feedback` | Geri Bildirimler (yalnızca admin): oylar, yanlış nedenleri, değerlendirmeler |
-| `/settings` | Ayarlar (P2, “yakında” sayfası) |
 
 ## Sunucuya bağlama (Görev 21, veritabanı ve giriş)
 
@@ -81,7 +81,7 @@ Arayüz, `before` parçasının hangi satırdan başladığını kaynağı açan
 - Rol denetimi arayüzde yalnızca görünürlük içindir; asıl yetki denetimi sunucudadır (`server/yetki.py`).
 - Örnek veriyle (sunucusuz) çalışırken giriş sahtedir: her şifre kabul edilir, `admin` ile başlayan e-postalar admin olur.
 - Zip boyutu ve GitHub adresi istemcide ön kontrolden geçer; asıl güvenlik kontrolü sunucuda yapılır (Görev 18).
-- PDF rapor, şifre sıfırlama, kullanıcı daveti sunucu bağlanınca açılacak; şimdilik bilgi mesajı gösterir.
+- PDF rapor (Analiz Sonuçları ve Analiz Geçmişi) sunucuda üretilir; örnek veri modunda bilgi mesajı gösterir.
 - “Dosyayı indir” örnek veride yalnızca düzeltilmiş parçayı indirir; sunucuya bağlıyken dosyanın tamamı iner.
 - Sunucu analizleri şimdilik bellekte tutar: sunucu yeniden başlayınca eski analiz adresleri “bulunamadı” der.
 - Ölçüm sayfasındaki sayılar örnektir; Kişi 3'ün CSV sonuçları gelince `getMeasurements` bunlarla doldurulur.

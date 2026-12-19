@@ -155,7 +155,7 @@ describe('httpApi', () => {
       projectName: 'uygulama',
       source: 'github',
       sourceLabel: 'github.com/ornek/uygulama · main',
-      version: '#2',
+      version: '2',
       createdAt: '2026-12-18T21:00:00Z',
       smellCount: 3,
       fixedCount: 1,
@@ -192,7 +192,7 @@ describe('httpApi', () => {
       },
     ])
     expect(await a.listHistoryProjects()).toEqual(['uygulama'])
-    expect((await a.getHistory('uygulama & co'))[0].version).toBe('#2')
+    expect((await a.getHistory('uygulama & co'))[0].version).toBe('2')
     expect((fetch.mock.calls[2] as unknown as [string])[0]).toBe('http://sunucu:8000/api/analizler?proje=uygulama%20%26%20co')
   })
 
@@ -320,6 +320,48 @@ describe('httpApi', () => {
       ['GET /api/admin/ozet', null],
       ['GET /api/admin/geri-bildirimler?koku=location&oy=down', null],
       ['PATCH /api/admin/kullanicilar/7', JSON.stringify({ rol: 'admin', aktif: false })],
+    ])
+  })
+
+  it('admin yeni kullanıcı oluşturur', async () => {
+    const fetch = fakeFetch(
+      jsonCevap({ id: 9, ad: 'Zeynep', eposta: 'zeynep@o.com', rol: 'admin', aktif: true, proje_sayisi: 0, analiz_sayisi: 0,
+        olusturulma: '2026-12-19T10:00:00Z', son_giris: null }, 201),
+    )
+    const u = await api().createUser({ name: ' Zeynep ', email: 'zeynep@o.com', password: 'gecici-sifre', role: 'admin' })
+    expect(u).toMatchObject({ id: '9', role: 'admin', lastLogin: null })
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(`${init.method} ${url}`).toBe('POST http://sunucu:8000/api/admin/kullanicilar')
+    expect(init.body).toBe(JSON.stringify({ ad: 'Zeynep', eposta: 'zeynep@o.com', sifre: 'gecici-sifre', rol: 'admin' }))
+  })
+
+  it('PDF raporlarını doğru adreslerden indirir', async () => {
+    const pdf = () =>
+      new Response('%PDF-1.4', {
+        headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': "attachment; filename*=UTF-8''wattsmell-hava-durumu-rapor.pdf" },
+      })
+    const fetch = fakeFetch(pdf(), pdf())
+    const a = api()
+    expect((await a.downloadAnalysisReport('a_1')).filename).toBe('wattsmell-hava-durumu-rapor.pdf')
+    const r = await a.downloadProjectReport('hava durumu', false)
+    expect(r.blob.size).toBeGreaterThan(0)
+    const urls = fetch.mock.calls.map((c) => (c as unknown as [string])[0].replace('http://sunucu:8000', ''))
+    expect(urls).toEqual(['/api/analizler/a_1/rapor?kod=true', '/api/projeler/rapor?proje=hava%20durumu&kod=false'])
+  })
+
+  it('şifre sıfırlama isteklerini gönderir', async () => {
+    const bos = () => new Response(null, { status: 204 })
+    const fetch = fakeFetch(bos(), bos())
+    const a = api()
+    await a.requestPasswordReset(' ali@ornek.com ')
+    await a.resetPassword('tok123', 'yeni-sifre-1')
+    const cagrilar = fetch.mock.calls.map((c) => {
+      const [url, init] = c as unknown as [string, RequestInit]
+      return [url.replace('http://sunucu:8000', ''), init.body]
+    })
+    expect(cagrilar).toEqual([
+      ['/api/hesap/sifre-unuttum', JSON.stringify({ eposta: 'ali@ornek.com' })],
+      ['/api/hesap/sifre-sifirla', JSON.stringify({ token: 'tok123', sifre: 'yeni-sifre-1' })],
     ])
   })
 })

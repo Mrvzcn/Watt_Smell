@@ -121,6 +121,14 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
     register: (name, email, password) =>
       oturumAl('/api/hesap/kayit', { ad: name.trim(), eposta: email.trim(), sifre: password }),
 
+    async requestPasswordReset(email) {
+      await istek('/api/hesap/sifre-unuttum', jsonGonder({ eposta: email.trim() }))
+    },
+
+    async resetPassword(token, password) {
+      await istek('/api/hesap/sifre-sifirla', jsonGonder({ token, sifre: password }))
+    },
+
     async latestAnalysisId() {
       const { analysis_id } = await json<{ analysis_id: string | null }>('/api/analizler/son')
       return analysis_id
@@ -209,6 +217,16 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
       return { blob: await cevap.blob(), filename: dosyaAdi(cevap) ?? 'duzeltilmis.txt' }
     },
 
+    async downloadAnalysisReport(analysisId, withCode = true) {
+      const cevap = await istek(`/api/analizler/${encodeURIComponent(analysisId)}/rapor?kod=${withCode}`)
+      return { blob: await cevap.blob(), filename: dosyaAdi(cevap) ?? `wattsmell-${analysisId}.pdf` }
+    },
+
+    async downloadProjectReport(project, withCode = true) {
+      const cevap = await istek(`/api/projeler/rapor?proje=${encodeURIComponent(project)}&kod=${withCode}`)
+      return { blob: await cevap.blob(), filename: dosyaAdi(cevap) ?? 'wattsmell-rapor.pdf' }
+    },
+
     async getAdminOverview() {
       const o = await json<SunucuAdminOzeti>('/api/admin/ozet')
       return {
@@ -266,6 +284,11 @@ export function createHttpApi(baseUrl: string, yedek: WattSmellApi, tokenAl: () 
 
     async listUsers() {
       return (await json<SunucuAdminKullanicisi[]>('/api/admin/kullanicilar')).map(adminKullanicisi)
+    },
+
+    async createUser(input) {
+      const govde = { ad: input.name.trim(), eposta: input.email.trim(), sifre: input.password, rol: input.role }
+      return adminKullanicisi(await json<SunucuAdminKullanicisi>('/api/admin/kullanicilar', jsonGonder(govde)))
     },
 
     async updateUser(userId, change) {
@@ -393,7 +416,7 @@ const analizOzeti = (a: SunucuAnalizOzeti): AnalysisSummary => ({
   projectName: a.proje,
   source: kaynakTuru(a.kaynak_turu),
   sourceLabel: a.kaynak,
-  version: `#${a.sira}`,
+  version: String(a.sira),
   createdAt: a.tarih,
   smellCount: a.uyari_sayisi,
   fixedCount: a.duzeltilen,
