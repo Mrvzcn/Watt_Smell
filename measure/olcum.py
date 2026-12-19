@@ -82,7 +82,9 @@ def sarjda_mi(metin):
 
 
 def uid_bul(paket_cikti):
-    m = re.search(r"userId=(\d+)", paket_cikti)
+    # Eski Android sürümleri "userId=10305", Android 14+ (ör. Samsung A56, Android 17)
+    # "appId=10305" yazar; ikisi de kabul edilir.
+    m = re.search(r"(?:userId|appId)=(\d+)", paket_cikti)
     return int(m.group(1)) if m else None
 
 
@@ -231,7 +233,7 @@ def main():
     if not 30 <= baslangic <= 80:
         sys.exit("Pil %%%d. Ölçüm için %%30-%%80 arası olmalı." % baslangic)
 
-    uid = uid_bul(kabuk(cihaz, "dumpsys package %s | grep userId=" % paket))
+    uid = uid_bul(kabuk(cihaz, "dumpsys package %s | grep -E 'userId=|appId='" % paket))
     if uid is None:
         sys.exit("Paket bulunamadı: %s (uygulama bu telefona kurulu mu?)" % paket)
     uid_ad = uid_kisa_ad(uid)
