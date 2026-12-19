@@ -48,3 +48,10 @@ def test_dugme():
     xml = '<node text="Sensoru baslat" bounds="[100,200][300,260]" />'
     assert olcum.dugme_merkezi(xml, "SENSORU BASLAT") == (200, 230)
     assert olcum.uid_kisa_ad(10305) == "u0a305"
+
+
+def test_uid_bul_android_14_ve_sonrasi_appId():
+    """Android 14+ dumpsys package çıktısında userId= yerine appId= yazar (Samsung A56, Android 17)."""
+    cikti = "    uid=10417 gids=[] type=0 prot=signature\n    appId=10417\n    installerPackageUid=-1\n"
+    assert olcum.uid_bul(cikti) == 10417
+    assert olcum.uid_bul("    userId=10305\n") == 10305

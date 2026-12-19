@@ -89,7 +89,7 @@ class BatteryStatsMeter(EnergyMeter):
         self.cihaz = cihaz
 
     def _uid_ad(self, paket):
-        cikti = olcum.kabuk(self.cihaz, "dumpsys package %s | grep userId=" % paket)
+        cikti = olcum.kabuk(self.cihaz, "dumpsys package %s | grep -E 'userId=|appId='" % paket)
         uid = olcum.uid_bul(cikti)
         if uid is None:
             raise RuntimeError("Paket bulunamadı: %s (uygulama bu telefona kurulu mu?)" % paket)

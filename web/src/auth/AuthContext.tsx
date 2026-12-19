@@ -1,8 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '@/api'
 import type { User } from '@/domain/types'
-
-const KEY = 'wattsmell.session'
+import { readSession, SESSION_EXPIRED_EVENT, writeSession } from './session'
 
 interface AuthValue {
   user: User | null
@@ -13,46 +12,38 @@ interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null)
 
-function readSession(): User | null {
-  try {
-    const raw = localStorage.getItem(KEY) ?? sessionStorage.getItem(KEY)
-    return raw ? (JSON.parse(raw) as User) : null
-  } catch {
-    return null
-  }
-}
-
-function writeSession(user: User | null, remember: boolean) {
-  localStorage.removeItem(KEY)
-  sessionStorage.removeItem(KEY)
-  if (user) (remember ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(user))
-}
-
 /**
- * Oturum durumu. Sunucu bağlanınca JWT burada saklanır; şimdilik yalnızca kullanıcı bilgisi.
+ * Oturum durumu. Giriş / kayıt sunucudan token alır ve tarayıcıda saklar (auth/session.ts);
+ * API istekleri bu token'ı kendisi ekler. Sunucu token'ı reddederse (süresi dolmuş vb.)
+ * kullanıcı otomatik olarak çıkış yapmış olur ve giriş sayfasına yönlendirilir.
  * Rol kontrolü arayüzde yalnızca görünürlük içindir, asıl yetki denetimi sunucudadır.
  */
 export function AuthProvider({ children, initialUser }: { children: ReactNode; initialUser?: User | null }) {
-  const [user, setUser] = useState<User | null>(() => (initialUser !== undefined ? initialUser : readSession()))
+  const [user, setUser] = useState<User | null>(() => (initialUser !== undefined ? initialUser : (readSession()?.user ?? null)))
 
   const login = useCallback(async (email: string, password: string, remember: boolean) => {
-    const u = await api.login(email, password)
-    writeSession(u, remember)
-    setUser(u)
-    return u
+    const session = await api.login(email, password)
+    writeSession(session, remember)
+    setUser(session.user)
+    return session.user
   }, [])
 
   const register = useCallback(async (name: string, email: string, password: string) => {
-    const u = await api.register(name, email, password)
-    writeSession(u, false)
-    setUser(u)
-    return u
+    const session = await api.register(name, email, password)
+    writeSession(session, false)
+    setUser(session.user)
+    return session.user
   }, [])
 
   const logout = useCallback(() => {
     writeSession(null, false)
     setUser(null)
   }, [])
+
+  useEffect(() => {
+    window.addEventListener(SESSION_EXPIRED_EVENT, logout)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, logout)
+  }, [logout])
 
   const value = useMemo(() => ({ user, login, register, logout }), [user, login, register, logout])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

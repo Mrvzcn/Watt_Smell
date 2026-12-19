@@ -4,24 +4,16 @@ import sys
 import zipfile
 from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
 
 KOK = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(KOK))
 
 from server import main  # noqa: E402
-from server.depo import BellekDeposu, KayitliAnaliz  # noqa: E402
 
 istemci = TestClient(main.app)
 KOKULU_WL = KOK / "apps" / "wakelock" / "app" / "src" / "kokulu" / "java" / "com" / "wattsmell" / "wakelock" / "Senkronizasyon.kt"
 KOKULU_KONUM = KOK / "apps" / "konum" / "app" / "src" / "kokulu" / "java" / "com" / "wattsmell" / "konum" / "KonumTakibi.kt"
-
-
-@pytest.fixture(autouse=True)
-def bos_depo(monkeypatch):
-    """Her test temiz bir depoyla başlar."""
-    monkeypatch.setattr(main, "depo", BellekDeposu())
 
 
 def analiz_yukle(yol: Path) -> dict:
@@ -110,14 +102,6 @@ def test_yok_say_ve_geri_al():
     assert istemci.get(f"/api/analizler/{kimlik}/yok-sayilanlar").json() == [uyari]
     assert istemci.delete(f"/api/analizler/{kimlik}/uyarilar/{uyari}/yok-say").status_code == 204
     assert istemci.get(f"/api/analizler/{kimlik}/yok-sayilanlar").json() == []
-
-
-def test_depo_kapasitesi_eskiyi_siler():
-    depo = BellekDeposu(kapasite=2)
-    for i in range(3):
-        depo.kaydet(KayitliAnaliz(sonuc={"analysis_id": f"a{i}", "findings": []}, dosyalar={}))
-    assert depo.getir("a0") is None
-    assert depo.son().kimlik == "a2"
 
 
 def test_secilen_kokular_aranir():

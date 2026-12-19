@@ -98,6 +98,28 @@ export interface AnalysisSummary {
 
 export type Vote = 'up' | 'down'
 
+export interface Rating {
+  stars: number
+  comment: string
+}
+
+/** "Neden yanlış?" seçenekleri (server/geri_bildirim.py: Neden ile aynı) */
+export type FalseReason = 'baska_yerde' | 'bilincli' | 'yanlis_okuma' | 'diger'
+
+/** Yanlış alarm oyuna eklenen neden ve isteğe bağlı açıklama */
+export interface FalseDetail {
+  reason: FalseReason | null
+  note: string
+}
+
+/** Bir analize verilen geri bildirim: uyarı oyları, yanlış nedenleri ve analiz puanı */
+export interface AnalysisFeedback {
+  votes: Record<string, Vote>
+  /** Yalnızca "down" oyları için */
+  reasons: Record<string, FalseDetail>
+  rating: Rating | null
+}
+
 /** Beş sayı özeti: en küçük, 1. çeyrek, medyan, 3. çeyrek, en büyük (mAh) */
 export type FiveNumber = [number, number, number, number, number]
 
@@ -126,7 +148,8 @@ export interface Dashboard {
     analysesThisMonth: number
     smells: number
     smellsFixed: number
-    accuracy: number
+    /** Geri bildirimlere göre uyarı doğruluğu (0–1); henüz geri bildirim yoksa null */
+    accuracy: number | null
     feedbackCount: number
   }
   distribution: { smell: SmellKind; count: number }[]
@@ -135,14 +158,59 @@ export interface Dashboard {
 
 export interface AdminUser extends User {
   projectCount: number
-  lastLogin: string
+  analysisCount: number
+  /** ISO tarih */
+  createdAt: string
+  /** ISO tarih; hiç giriş yapmadıysa null */
+  lastLogin: string | null
   active: boolean
 }
 
 export interface AdminOverview {
-  stats: { users: number; analyses: number; falsePositiveRate: number; satisfaction: number }
-  ruleAccuracy: { smell: SmellKind; accuracy: number; votes: number }[]
-  comments: { project: string; stars: number; text: string; at: string }[]
+  stats: {
+    users: number
+    analyses: number
+    /** Yanlış oyları / tüm oylar; henüz oy yoksa null */
+    falsePositiveRate: number | null
+    /** Ortalama yıldız; henüz puan yoksa null */
+    satisfaction: number | null
+    ratingCount: number
+  }
+  ruleAccuracy: {
+    smell: SmellKind
+    accuracy: number | null
+    votes: number
+    /** Yanlış oylarının nedenlere dağılımı; neden seçilmeyenler "belirtilmedi" */
+    reasons: Record<FalseReason | 'belirtilmedi', number>
+  }[]
+}
+
+/** Geri Bildirimler sayfasındaki tablonun bir satırı */
+export interface AdminFeedback {
+  analysisId: string
+  findingId: string
+  at: string
+  userName: string
+  userEmail: string
+  project: string
+  smell: SmellKind
+  ruleId: string
+  file: string
+  line: number
+  vote: Vote
+  reason: FalseReason | null
+  note: string
+}
+
+/** Geri Bildirimler sayfası: analiz değerlendirmeleri (yıldız ve yorum) */
+export interface AdminRating {
+  analysisId: string
+  at: string
+  userName: string
+  userEmail: string
+  project: string
+  stars: number
+  comment: string
 }
 
 export type AnalysisSource =

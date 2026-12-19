@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon'
 import { useToast } from '@/components/Toast'
 import { Card, CardTitle, ErrorState, LoadingState, PageHeader } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
+import { downloadBlob } from '@/lib/download'
 import { formatDateTime } from '@/lib/format'
 
 /** Eski sürümden yeniye koku sayısı: çok → kırmızı, az → yeşil */
@@ -19,8 +20,9 @@ export function HistoryPage() {
   const notify = useToast()
   const projects = useAsync(() => api.listHistoryProjects(), [])
   const [picked, setProject] = useState<string>('')
-  const [withCharts, setWithCharts] = useState(true)
   const [withCode, setWithCode] = useState(true)
+  /** Hazırlanan rapor: "proje" ya da analiz kimliği */
+  const [busy, setBusy] = useState<string | null>(null)
 
   const project = picked || projects.data?.[0] || ''
 
@@ -29,7 +31,19 @@ export function HistoryPage() {
   const chrono = [...rows].reverse()
   const max = Math.max(1, ...chrono.map((r) => r.smellCount ?? 0))
 
-  const createPdf = () => notify('PDF rapor oluşturma sunucu bağlandığında açılacak.')
+  const makePdf = async (key: string, load: () => Promise<{ blob: Blob; filename: string }>) => {
+    setBusy(key)
+    try {
+      const { blob, filename } = await load()
+      downloadBlob(blob, filename)
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'PDF rapor oluşturulamadı.')
+    } finally {
+      setBusy(null)
+    }
+  }
+  const projectPdf = () => makePdf('proje', () => api.downloadProjectReport(project, withCode))
+  const analysisPdf = (id: string) => makePdf(id, () => api.downloadAnalysisReport(id, withCode))
 
   return (
     <>
@@ -53,6 +67,16 @@ export function HistoryPage() {
       />
 
       {history.error && <ErrorState error={history.error} onRetry={history.reload} />}
+      {projects.error && <ErrorState error={projects.error} onRetry={projects.reload} />}
+      {projects.data?.length === 0 && (
+        <p className="m-0 text-[15px] text-muted">
+          Henüz analiz yok.{' '}
+          <Link to="/analyses/new" className="font-semibold">
+            İlk analizini başlat
+          </Link>
+          , geçmişi burada görürsün.
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-4">
         <Card className="fu-quick d1 flex flex-[2_1_420px] flex-col gap-[18px] p-6">
@@ -95,22 +119,19 @@ export function HistoryPage() {
 
         <Card className="fu-quick d1 flex flex-[1_1_280px] flex-col gap-3.5 p-6">
           <CardTitle>Proje raporu</CardTitle>
-          <p className="m-0 text-sm leading-relaxed text-mid">Tüm sürümlerin bulgularını, uygulanan düzeltmeleri ve ölçüm sonuçlarını tek PDF'te topla.</p>
-          <label className="flex items-center gap-2.5 text-sm text-mid">
-            <input type="checkbox" className="size-[18px] accent-brand" checked={withCharts} onChange={(e) => setWithCharts(e.target.checked)} />
-            Ölçüm grafiklerini ekle
-          </label>
+          <p className="m-0 text-sm leading-relaxed text-mid">Tüm sürümlerin özetini, son analizin uyarılarını, uygulanan düzeltmeleri ve geri bildirimleri tek PDF'te topla.</p>
           <label className="flex items-center gap-2.5 text-sm text-mid">
             <input type="checkbox" className="size-[18px] accent-brand" checked={withCode} onChange={(e) => setWithCode(e.target.checked)} />
             Önce / sonra kodunu ekle
           </label>
           <button
             type="button"
-            onClick={createPdf}
-            className="mt-auto flex h-[46px] items-center justify-center gap-2 rounded-xl border-none bg-panel text-sm font-semibold text-white"
+            onClick={projectPdf}
+            disabled={!project || busy !== null}
+            className="mt-auto flex h-[46px] items-center justify-center gap-2 rounded-xl border-none bg-panel text-sm font-semibold text-white disabled:opacity-60"
           >
             <Icon name="download" size={16} strokeWidth={2} />
-            PDF rapor oluştur
+            {busy === 'proje' ? 'Hazırlanıyor…' : 'PDF rapor oluştur'}
           </button>
         </Card>
       </div>
@@ -146,8 +167,14 @@ export function HistoryPage() {
                       <Link to={`/analyses/${r.id}`} className="text-[13px] font-semibold">
                         Aç
                       </Link>
-                      <button type="button" onClick={createPdf} className="border-none bg-transparent p-0 text-[13px] font-semibold text-brand hover:text-brand-hover">
-                        PDF
+                      <button
+                        type="button"
+                        onClick={() => analysisPdf(r.id)}
+                        disabled={busy !== null}
+                        aria-label={`${r.version} PDF raporu`}
+                        className="border-none bg-transparent p-0 text-[13px] font-semibold text-brand hover:text-brand-hover disabled:opacity-60"
+                      >
+                        {busy === r.id ? 'Hazırlanıyor…' : 'PDF'}
                       </button>
                     </span>
                   </td>

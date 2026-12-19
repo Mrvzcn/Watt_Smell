@@ -13,6 +13,11 @@ local.properties
 *.aab
 *.iml
 
+# Gizli bilgiler ve yerel veritabanı depoya girmez
+.env
+!.env.example
+*.db
+
 # Ölçüm ham çıktıları ve yerel denemeler
 measure/ham/
 measure/sensor_ilk_olcum.csv

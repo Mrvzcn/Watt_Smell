@@ -20,7 +20,7 @@ Node 22.22 veya üstü gerekir (testler için şart; Node 24 LTS önerilir).
 
 Sunucu yokken her e-posta + en az 8 karakterlik şifre kabul edilir.
 
-- `merve@ornek.edu.tr` veya `admin` ile başlayan bir e-posta → **Admin** rolü (Admin Paneli menüde görünür)
+- `merve@ornek.edu.tr` veya `admin` ile başlayan bir e-posta → **Admin** rolü (Dashboard sistem genel bakışı olur; menüde Kullanıcılar ve Geri Bildirimler görünür)
 - Diğer e-postalar ve yeni kayıtlar → **Kullanıcı** rolü
 
 ## Klasör yapısı
@@ -42,18 +42,19 @@ src/
 | Rota | Ekran |
 |---|---|
 | `/` | Açılış animasyonu → `/login` |
-| `/login` | Giriş / Kayıt |
-| `/dashboard` | Dashboard |
+| `/login` | Giriş / Kayıt (Şifremi unuttum dahil) |
+| `/reset-password?token=` | E-postadaki bağlantıyla açılan yeni şifre sayfası |
+| `/dashboard` | Dashboard (admin için sistem genel bakışı) |
 | `/projects` | Projelerim |
 | `/analyses/new` | Yeni Analiz |
 | `/analyses/:id` | Analiz Sonuçları |
 | `/analyses/:id/fix/:findingId` | Otomatik Düzeltme |
 | `/measurements` | Enerji Ölçümleri |
 | `/history` | Analiz Geçmişi (Raporlar da şimdilik buraya gider) |
-| `/admin` | Admin Paneli (yalnızca admin) |
-| `/settings` | Ayarlar (P2, “yakında” sayfası) |
+| `/users` | Kullanıcılar (yalnızca admin): rol, devre dışı bırakma |
+| `/feedback` | Geri Bildirimler (yalnızca admin): oylar, yanlış nedenleri, değerlendirmeler |
 
-## Sunucuya bağlama (Görev 21)
+## Sunucuya bağlama (Görev 21, veritabanı ve giriş)
 
 Ekranlar veriyi yalnızca `src/api/types.ts` içindeki `WattSmellApi` arayüzünden alır.
 `src/api/httpApi.ts` bu arayüzü `fetch` ile gerçek sunucuya (`../server/`) bağlar.
@@ -62,11 +63,12 @@ Ekranlar veriyi yalnızca `src/api/types.ts` içindeki `WattSmellApi` arayüzün
 copy .env.example .env      # sonra .env içinde: VITE_API_URL=http://localhost:8000
 ```
 
-- `VITE_API_URL` doluysa: analiz başlatma (zip / GitHub), sonuç, yok sayma, düzelt / geri al ve
+- `VITE_API_URL` doluysa: **giriş / kayıt**, Dashboard, Projelerim, Analiz Geçmişi, geri bildirim ("Neden yanlış?" dahil) ve puanlama, admin sayfaları, analiz başlatma (zip / GitHub), sonuç, yok sayma, düzelt / geri al ve
   **düzeltilmiş dosyanın tamamını indirme** sunucuda yapılır. Sunucu önce çalıştırılmalı (`../server/README.md`).
+- Girişte sunucunun verdiği token `src/auth/session.ts` ile tarayıcıda saklanır ve her isteğe
+  `Authorization` başlığıyla eklenir. Sunucu token'ı reddederse (`401`) kullanıcı çıkış yapmış olur.
 - Boşsa (ya da `.env` yoksa): her şey `mockApi` örnek verisiyle çalışır; sunucu gerekmez.
-- Giriş, panolar, geçmiş, geri bildirim ve ölçümler her iki durumda da şimdilik örnek veridir
-  (veritabanı görevi ve Görev 26). Bu yüzden Dashboard ve Ölçümler'de "Örnek veri" rozeti kalır.
+- Ölçümler her iki durumda da şimdilik örnek veridir; sunucuya taşınacak. Ölçümler sayfasında "Örnek veri" rozeti bu yüzden hep görünür.
 - `.env` değişince `npm run dev` yeniden başlatılmalıdır.
 
 Analiz sonucunun biçimi `../docs/sample-result.json` ile aynıdır ve site bu dosyayı doğrudan okur.
@@ -76,9 +78,10 @@ Arayüz, `before` parçasının hangi satırdan başladığını kaynağı açan
 
 ## Bilinen sınırlar (örnek veri aşaması)
 
-- Rol denetimi arayüzde yalnızca görünürlük içindir; asıl yetki denetimi sunucuda yapılmalı.
+- Rol denetimi arayüzde yalnızca görünürlük içindir; asıl yetki denetimi sunucudadır (`server/yetki.py`).
+- Örnek veriyle (sunucusuz) çalışırken giriş sahtedir: her şifre kabul edilir, `admin` ile başlayan e-postalar admin olur.
 - Zip boyutu ve GitHub adresi istemcide ön kontrolden geçer; asıl güvenlik kontrolü sunucuda yapılır (Görev 18).
-- PDF rapor, şifre sıfırlama, GitHub ile giriş, kullanıcı daveti sunucu bağlanınca açılacak; şimdilik bilgi mesajı gösterir.
+- PDF rapor (Analiz Sonuçları ve Analiz Geçmişi) sunucuda üretilir; örnek veri modunda bilgi mesajı gösterir.
 - “Dosyayı indir” örnek veride yalnızca düzeltilmiş parçayı indirir; sunucuya bağlıyken dosyanın tamamı iner.
 - Sunucu analizleri şimdilik bellekte tutar: sunucu yeniden başlayınca eski analiz adresleri “bulunamadı” der.
 - Ölçüm sayfasındaki sayılar örnektir; Kişi 3'ün CSV sonuçları gelince `getMeasurements` bunlarla doldurulur.

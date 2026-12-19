@@ -7,10 +7,40 @@ import { StatusPill } from '@/components/StatusPill'
 import { BarRow, ButtonLink, Card, CardHeader, ErrorState, GREEN_SCALE, LoadingState, SampleBadge, TextLink } from '@/components/ui'
 import { SMELLS } from '@/domain/smells'
 import { useAsync } from '@/hooks/useAsync'
+import { SystemOverview } from '@/pages/admin/SystemOverview'
 import { cx } from '@/lib/cx'
 import { firstName, formatChange, formatDate, formatPercent } from '@/lib/format'
 
+/** Admin sistemin genelini görür; kullanıcı kendi projelerinin özetini. */
 export function DashboardPage() {
+  const { user } = useAuth()
+  return user?.role === 'admin' ? <AdminDashboard /> : <UserDashboard />
+}
+
+function AdminDashboard() {
+  const { user } = useAuth()
+  return (
+    <>
+      <div className="fu flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <span className="self-start rounded-md bg-lime px-2 py-1 text-[11px] font-bold tracking-[.08em] text-ink">ADMIN</span>
+          <h1 className="m-0 font-display text-[34px] font-bold tracking-[-0.02em]">Merhaba, {user ? firstName(user.name) : ''}</h1>
+          <p className="m-0 text-[15px] text-muted">Sistemin genel durumu: kullanıcılar, analizler ve kuralların isabeti.</p>
+        </div>
+        <div className="flex items-center gap-2.5">
+          {api.isSample && <SampleBadge />}
+          <ButtonLink to="/analyses/new">
+            <Icon name="plus" size={16} strokeWidth={2.2} />
+            Yeni Analiz
+          </ButtonLink>
+        </div>
+      </div>
+      <SystemOverview />
+    </>
+  )
+}
+
+function UserDashboard() {
   const { user } = useAuth()
   const [query, setQuery] = useState('')
   const dash = useAsync(() => api.getDashboard(), [])
@@ -40,10 +70,6 @@ export function DashboardPage() {
           />
         </label>
         <div className="flex items-center gap-2.5">
-          <button type="button" aria-label="Bildirimler" className="relative flex size-11 items-center justify-center rounded-xl border border-line bg-white">
-            <Icon name="bell" color="#0F1A14" />
-            <span className="absolute top-2.5 right-[11px] size-2 rounded-full bg-high" />
-          </button>
           <ButtonLink to="/analyses/new">
             <Icon name="plus" size={16} strokeWidth={2.2} />
             Yeni Analiz
@@ -76,8 +102,12 @@ export function DashboardPage() {
             />
             <div className="fu d4 lift flex flex-[1_1_200px] flex-col gap-2.5 rounded-2xl bg-panel p-5 text-white">
               <span className="text-[13px] font-medium text-panel-text">Uyarı doğruluğu</span>
-              <span className="font-display text-[34px] font-bold text-lime">{formatPercent(dash.data.stats.accuracy)}</span>
-              <span className="text-[13px] font-medium text-panel-text">{dash.data.stats.feedbackCount} kullanıcı geri bildirimine göre</span>
+              <span className="font-display text-[34px] font-bold text-lime">
+                {dash.data.stats.accuracy === null ? '–' : formatPercent(dash.data.stats.accuracy)}
+              </span>
+              <span className="text-[13px] font-medium text-panel-text">
+                {dash.data.stats.feedbackCount > 0 ? `${dash.data.stats.feedbackCount} kullanıcı geri bildirimine göre` : 'Henüz geri bildirim yok'}
+              </span>
             </div>
           </div>
 
@@ -154,7 +184,7 @@ export function DashboardPage() {
                   {recent.length === 0 && (
                     <tr>
                       <td colSpan={5} className="text-muted">
-                        “{query}” ile eşleşen analiz yok.
+                        {query.trim() ? `“${query}” ile eşleşen analiz yok.` : 'Henüz analiz yok. İlk analizini “Yeni Analiz” ile başlat.'}
                       </td>
                     </tr>
                   )}

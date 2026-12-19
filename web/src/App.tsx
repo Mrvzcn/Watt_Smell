@@ -3,8 +3,8 @@ import { AuthProvider } from '@/auth/AuthContext'
 import { RequireAuth, RequireRole } from '@/auth/guards'
 import { AppLayout } from '@/components/AppLayout'
 import { ToastProvider } from '@/components/Toast'
-import { AdminPage } from '@/pages/AdminPage'
-import { ComingSoonPage } from '@/pages/ComingSoonPage'
+import { AdminFeedbackPage } from '@/pages/admin/AdminFeedbackPage'
+import { AdminUsersPage } from '@/pages/admin/AdminUsersPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { FixPage } from '@/pages/FixPage'
 import { HistoryPage } from '@/pages/HistoryPage'
@@ -14,12 +14,15 @@ import { MeasurementsPage } from '@/pages/MeasurementsPage'
 import { NewAnalysisPage } from '@/pages/NewAnalysisPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProjectsPage } from '@/pages/ProjectsPage'
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { ResultsPage } from '@/pages/ResultsPage'
 import { SplashPage } from '@/pages/SplashPage'
 
 export const routes: RouteObject[] = [
   { path: '/', element: <SplashPage /> },
   { path: '/login', element: <LoginPage /> },
+  // Şifre sıfırlama e-postasındaki bağlantı buraya gelir (server/hesap.py)
+  { path: '/reset-password', element: <ResetPasswordPage /> },
   {
     element: (
       <RequireAuth>
@@ -30,26 +33,34 @@ export const routes: RouteObject[] = [
       { path: '/dashboard', element: <DashboardPage /> },
       { path: '/projects', element: <ProjectsPage /> },
       { path: '/analyses/new', element: <NewAnalysisPage /> },
-      { path: '/analyses/latest', element: <LatestAnalysisRedirect to="results" /> },
-      { path: '/analyses/latest/fix', element: <LatestAnalysisRedirect to="fix" /> },
+      { path: '/analyses/latest', element: <LatestAnalysisRedirect /> },
       { path: '/analyses/:id', element: <ResultsPage /> },
       { path: '/analyses/:id/fix/:findingId', element: <FixPage /> },
       { path: '/measurements', element: <MeasurementsPage /> },
       { path: '/history', element: <HistoryPage /> },
       // Raporlar ekranı henüz yok (P1); PDF rapor şimdilik Analiz Geçmişi'nde.
       { path: '/reports', element: <Navigate to="/history" replace /> },
+      // Yalnızca admin: sistem geneli (admin'in Dashboard'u da sistem genel bakışıdır, DashboardPage)
       {
-        path: '/admin',
+        path: '/users',
         element: (
           <RequireRole role="admin">
-            <AdminPage />
+            <AdminUsersPage />
           </RequireRole>
         ),
       },
       {
-        path: '/settings',
-        element: <ComingSoonPage title="Ayarlar" icon="sliders" text="Hesap, bildirim ve analiz ayarları burada olacak. Bu ekran P2 önceliğinde; tasarımı henüz yapılmadı." />,
+        path: '/feedback',
+        element: (
+          <RequireRole role="admin">
+            <AdminFeedbackPage />
+          </RequireRole>
+        ),
       },
+      // Eski Admin Paneli adresleri
+      { path: '/admin', element: <Navigate to="/dashboard" replace /> },
+      { path: '/admin/kullanicilar', element: <Navigate to="/users" replace /> },
+      { path: '/admin/geri-bildirimler', element: <Navigate to="/feedback" replace /> },
     ],
   },
   { path: '*', element: <NotFoundPage /> },

@@ -30,4 +30,4 @@ Web arayüzü (`web/` içinde):
 
 Motor (`engine/`, Python): `pip install -r engine/requirements.txt` · `pytest engine/tests` (şema testi: `engine/tests/test_schema.py`)
 
-Sunucu (`server/`, depo kökünden): `pip install -r server/requirements.txt` · `uvicorn server.main:app --reload` (deneme sayfası: http://127.0.0.1:8000/docs) · `pytest server/tests`
+Sunucu (`server/`, depo kökünden): `pip install -r server/requirements.txt` · `alembic -c server/alembic.ini upgrade head` · `uvicorn server.main:app --reload` (deneme sayfası: http://127.0.0.1:8000/docs) · `pytest server/tests`

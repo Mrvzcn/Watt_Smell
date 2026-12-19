@@ -1,5 +1,5 @@
 import { SMELLS } from '@/domain/smells'
-import type { AnalysisResult, AnalysisStep, Vote } from '@/domain/types'
+import type { AnalysisResult, AnalysisStep, FalseDetail, User, Vote } from '@/domain/types'
 import { fileName } from '@/lib/findings'
 import { formatBytes } from '@/lib/format'
 import * as data from './mockData'
@@ -12,6 +12,8 @@ const STEP_MS = 900
 /** Örnek veriyle çalışan, sunucusuz uygulama. Durum yalnızca bellekte tutulur. */
 export function createMockApi(): WattSmellApi {
   const feedback = new Map<string, Vote>()
+  const reasons = new Map<string, FalseDetail>()
+  const ratings = new Map<string, { stars: number; comment: string }>()
   const applied = new Set<string>()
   const ignored = new Set<string>()
   const users = data.adminUsers.map((u) => ({ ...u }))
@@ -50,7 +52,8 @@ export function createMockApi(): WattSmellApi {
       const known = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
       const isAdmin = known ? known.role === 'admin' : email.trim().toLowerCase().startsWith('admin')
       const name = known?.name ?? email.split('@')[0]
-      return { id: known?.id ?? `u_${email}`, name: capitalize(name), email: email.trim(), role: isAdmin ? 'admin' : 'user' }
+      const user: User = { id: known?.id ?? `u_${email}`, name: capitalize(name), email: email.trim(), role: isAdmin ? 'admin' : 'user' }
+      return { user, token: '' }
     },
 
     async register(name, email) {
@@ -59,7 +62,16 @@ export function createMockApi(): WattSmellApi {
         throw new ApiError('Bu e-posta ile kayıtlı bir hesap var.', 409)
       }
       // Yeni hesap her zaman "user" rolüyle açılır.
-      return { id: `u_${Date.now()}`, name: name.trim(), email: email.trim(), role: 'user' }
+      return { user: { id: `u_${Date.now()}`, name: name.trim(), email: email.trim(), role: 'user' }, token: '' }
+    },
+
+    async requestPasswordReset() {
+      await wait(LATENCY)
+    },
+
+    async resetPassword(token) {
+      await wait(LATENCY)
+      if (token === 'gecersiz') throw new ApiError('Bağlantı geçersiz ya da süresi dolmuş. Yeniden şifre sıfırlama iste.', 400)
     },
 
     async getDashboard() {
@@ -106,14 +118,24 @@ export function createMockApi(): WattSmellApi {
       return r
     },
 
-    async sendFeedback(analysisId, findingId, vote) {
+    async getFeedback(analysisId) {
+      const prefix = `${analysisId}/`
+      const own = <T,>(m: Map<string, T>) =>
+        Object.fromEntries([...m].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]))
+      return { votes: own(feedback), reasons: own(reasons), rating: ratings.get(analysisId) ?? null }
+    },
+
+    async sendFeedback(analysisId, findingId, vote, detail) {
       const key = `${analysisId}/${findingId}`
       if (vote) feedback.set(key, vote)
       else feedback.delete(key)
+      if (vote === 'down') reasons.set(key, { reason: detail?.reason ?? null, note: detail?.note.trim() ?? '' })
+      else reasons.delete(key)
     },
 
-    async rateAnalysis() {
+    async rateAnalysis(analysisId, stars, comment) {
       await wait(LATENCY * 2)
+      ratings.set(analysisId, { stars, comment })
     },
 
     async listIgnored(analysisId) {
@@ -146,6 +168,16 @@ export function createMockApi(): WattSmellApi {
       return { blob: new Blob([f.after + '\n'], { type: 'text/plain;charset=utf-8' }), filename: fileName(f.file) }
     },
 
+    async downloadAnalysisReport() {
+      await wait(LATENCY)
+      throw new ApiError('PDF rapor yalnızca sunucuya bağlıyken oluşturulabilir (örnek veri modu).', 501)
+    },
+
+    async downloadProjectReport() {
+      await wait(LATENCY)
+      throw new ApiError('PDF rapor yalnızca sunucuya bağlıyken oluşturulabilir (örnek veri modu).', 501)
+    },
+
     async getMeasurements() {
       await wait(LATENCY)
       return { setup: data.measurementSetup, results: data.measurements }
@@ -174,16 +206,50 @@ export function createMockApi(): WattSmellApi {
       return data.adminOverview
     },
 
+    async listAdminFeedback(filter = {}) {
+      await wait(LATENCY)
+      return data.adminFeedback.filter((g) => (!filter.smell || g.smell === filter.smell) && (!filter.vote || g.vote === filter.vote))
+    },
+
+    async listAdminRatings() {
+      await wait(LATENCY)
+      return data.adminRatings
+    },
+
     async listUsers() {
       await wait(LATENCY)
       return users.map((u) => ({ ...u }))
     },
 
-    async setUserRole(userId, role) {
+    async createUser(input) {
+      await wait(LATENCY)
+      const email = input.email.trim().toLowerCase()
+      if (users.some((u) => u.email.toLowerCase() === email)) throw new ApiError('Bu e-posta ile kayıtlı bir hesap var.', 409)
+      const u = {
+        id: `u_${users.length + 1}_${Date.now()}`,
+        name: input.name.trim(),
+        email,
+        role: input.role,
+        active: true,
+        projectCount: 0,
+        analysisCount: 0,
+        createdAt: new Date().toISOString(),
+        lastLogin: null,
+      }
+      users.push(u)
+      return { ...u }
+    },
+
+    async updateUser(userId, change) {
       await wait(LATENCY)
       const u = users.find((x) => x.id === userId)
       if (!u) throw new ApiError('Kullanıcı bulunamadı.', 404)
-      u.role = role
+      const removesAdmin = u.role === 'admin' && u.active && (change.role === 'user' || change.active === false)
+      if (removesAdmin && users.filter((x) => x.role === 'admin' && x.active).length <= 1) {
+        throw new ApiError('Son aktif admin kaldırılamaz.', 400)
+      }
+      Object.assign(u, change)
+      return { ...u }
     },
   }
 }
