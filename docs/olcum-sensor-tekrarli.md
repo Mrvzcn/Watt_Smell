@@ -20,13 +20,16 @@ Merve'nin telefonunda ivmeölçer çalışmadığı için ölçüm Meral'in tele
   Sıra: [`measure/olcum_sensor_meral_sira.txt`](../measure/olcum_sensor_meral_sira.txt).
 - 2. turda kablosuz bağlantı koptu (muhtemelen Samsung'un Otomatik Engelleyici özelliği 30 dk sonra kendiliğinden
   açıldı). Bağlantı yenilenip **aynı sıranın 2. turundan** devam edildi; 1. turun kaydı korundu.
-- Ham veri: [`measure/olcum_sensor_meral.csv`](../measure/olcum_sensor_meral.csv) (20 satır, `olcum.py` sütunları).
+- Ham veri: [`measure/veri/olcum_sensor.csv`](../measure/veri/olcum_sensor.csv) (20 satır, `olcum.py` sütunları;
+  Görev 25'te `measure/olcum_sensor_meral.csv` adından taşındı).
   Ham `batterystats` çıktıları `measure/ham/` altında kaldı, depoya girmedi.
 - `sensor_s`: Samsung, sensör satırında önce `blamed realtime`, sonra `realtime` yazar
   (ör. `5m 57s blamed realtime, 6m 23s realtime`). Betik **ilk süreyi** okur. Görev 13'teki elle
   ölçümde ikinci süre yazılmıştı; bu yüzden iki belgedeki saniyeler doğrudan karşılaştırılamaz.
 
 ## Sonuç
+Fark yüzdeleri ekip kararıyla tek yönde verilir: **"temiz sürüm kokuluya göre %X daha az tüketiyor"**
+(kokulu sürüm baz alınır).
 
 | Sürüm | Tekrar | Tahmini mAh, medyan | mAh, ortalama ± ss | mAh, en az – en çok | Sensör sn, medyan | Sensör sn, en az – en çok |
 |---|---|---|---|---|---|---|
@@ -36,7 +39,8 @@ Merve'nin telefonunda ivmeölçer çalışmadığı için ölçüm Meral'in tele
 Mann–Whitney U testi (iki yönlü):
 - **Sensör süresi:** U = 100, **p = 0,0002**. Smelly'nin 10 turunun hepsi clean'in 10 turunun
   hepsinden yüksek.
-- **Toplam mAh:** U = 70, **p = 0,14**. Medyanlar arasında %50 fark var, ama istatistiksel olarak anlamlı değil.
+- **Toplam mAh:** U = 70, **p = 0,14**. Temiz sürüm medyanda **%33 daha az** tüketiyor (0,165 ↔ 0,247 mAh),
+  ama fark istatistiksel olarak anlamlı değil.
 
 ## Gözlemler
 - **Koku açıkça ölçüldü.** Servis durdurulduktan sonra smelly sürümde ivmeölçer 5 dakikalık
@@ -44,7 +48,7 @@ Mann–Whitney U testi (iki yönlü):
   (~4–8 sn). Fark 10 turun 10'unda aynı yönde.
 - **Toplam pil tüketiminde fark tutarlı ama küçük ve gürültülü.**
   - Turların çoğunda değerler dar bir bantta: smelly ~0,23–0,25 mAh (7 tur), clean ~0,16–0,17 mAh
-    (6 tur). Bu turlarda smelly yaklaşık **%49 daha fazla** tüketiyor (0,241 ↔ 0,162 ortalama).
+    (6 tur). Bu turlarda temiz sürüm yaklaşık **%33 daha az** tüketiyor (0,162 ↔ 0,241 ortalama).
   - Ama **iki sürümde de** bazı turlar 0,6–1,1 mAh çıktı (smelly'de 3, clean'de 4 tur). Bu yüksek
     değerler sürümle ilgili görünmüyor; telefonun o turda arka planda yaptığı başka işlerden
     (eşitleme, sistem bakımı vb.) kaynaklanması muhtemel. Bu turlar yüzünden ortalamalar birbirine
@@ -68,6 +72,6 @@ Android 14+ (bu telefonda Android 17) `dumpsys package` çıktısında uid satı
 ## Rapor (Görev 30) için öneri
 > Sensör kokusu gerçek telefonda tekrarlanabilir biçimde ölçüldü: servis durdurulduktan sonra
 > kokulu sürümde ivmeölçer 5 dakika boyunca açık kaldı (10/10 tur, p < 0,001). Toplam pil
-> tüketiminde medyan farkı %50 olsa da istatistiksel olarak anlamlı değildi (p = 0,14), çünkü
+> tüketiminde temiz sürüm medyanda %33 daha az tüketse de fark istatistiksel olarak anlamlı değildi (p = 0,14), çünkü
 > yeni Android sürümleri arka plana düşen uygulamayı dondurarak kokunun pil etkisini büyük ölçüde
 > azaltıyor ve tek tek turlardaki arka plan etkinliği ölçümü gürültülü hâle getiriyor.
