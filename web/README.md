@@ -49,8 +49,7 @@ src/
 | `/analyses/new` | Yeni Analiz |
 | `/analyses/:id` | Analiz Sonuçları |
 | `/analyses/:id/fix/:findingId` | Otomatik Düzeltme |
-| `/measurements` | Enerji Ölçümleri |
-| `/history` | Analiz Geçmişi (Raporlar da şimdilik buraya gider) |
+| `/history` | Analiz Geçmişi ve PDF raporlar |
 | `/users` | Kullanıcılar (yalnızca admin): rol, devre dışı bırakma |
 | `/feedback` | Geri Bildirimler (yalnızca admin): oylar, yanlış nedenleri, değerlendirmeler |
 
@@ -68,7 +67,6 @@ copy .env.example .env      # sonra .env içinde: VITE_API_URL=http://localhost:
 - Girişte sunucunun verdiği token `src/auth/session.ts` ile tarayıcıda saklanır ve her isteğe
   `Authorization` başlığıyla eklenir. Sunucu token'ı reddederse (`401`) kullanıcı çıkış yapmış olur.
 - Boşsa (ya da `.env` yoksa): her şey `mockApi` örnek verisiyle çalışır; sunucu gerekmez.
-- Ölçümler her iki durumda da şimdilik örnek veridir; sunucuya taşınacak. Ölçümler sayfasında "Örnek veri" rozeti bu yüzden hep görünür.
 - `.env` değişince `npm run dev` yeniden başlatılmalıdır.
 
 Analiz sonucunun biçimi `../docs/sample-result.json` ile aynıdır ve site bu dosyayı doğrudan okur.
@@ -84,4 +82,3 @@ Arayüz, `before` parçasının hangi satırdan başladığını kaynağı açan
 - PDF rapor (Analiz Sonuçları ve Analiz Geçmişi) sunucuda üretilir; örnek veri modunda bilgi mesajı gösterir.
 - “Dosyayı indir” örnek veride yalnızca düzeltilmiş parçayı indirir; sunucuya bağlıyken dosyanın tamamı iner.
 - Sunucu analizleri şimdilik bellekte tutar: sunucu yeniden başlayınca eski analiz adresleri “bulunamadı” der.
-- Ölçüm sayfasındaki sayılar örnektir; Kişi 3'ün CSV sonuçları gelince `getMeasurements` bunlarla doldurulur.

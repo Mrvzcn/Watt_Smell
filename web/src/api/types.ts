@@ -10,8 +10,6 @@ import type {
   AnalysisSummary,
   Dashboard,
   FalseDetail,
-  MeasurementResult,
-  MeasurementSetup,
   Project,
   Role,
   SmellKind,
@@ -76,9 +74,6 @@ export interface WattSmellApi {
   downloadAnalysisReport(analysisId: string, withCode?: boolean): Promise<{ blob: Blob; filename: string }>
   /** Projenin PDF raporu: tüm sürümler + son analizin ayrıntısı */
   downloadProjectReport(project: string, withCode?: boolean): Promise<{ blob: Blob; filename: string }>
-
-  getMeasurements(): Promise<{ setup: MeasurementSetup; results: MeasurementResult[] }>
-  downloadMeasurementsCsv(): Promise<Blob>
 
   listHistoryProjects(): Promise<string[]>
   getHistory(project: string): Promise<AnalysisSummary[]>

@@ -178,20 +178,6 @@ export function createMockApi(): WattSmellApi {
       throw new ApiError('PDF rapor yalnızca sunucuya bağlıyken oluşturulabilir (örnek veri modu).', 501)
     },
 
-    async getMeasurements() {
-      await wait(LATENCY)
-      return { setup: data.measurementSetup, results: data.measurements }
-    },
-
-    async downloadMeasurementsCsv() {
-      const header = 'koku,surum,min,q1,medyan,q3,max,tekrar,p_degeri'
-      const rows = data.measurements.flatMap((m) => [
-        [m.smell, 'kokulu', ...m.smelly, m.runsSmelly, m.pValue].join(','),
-        [m.smell, 'temiz', ...m.clean, m.runsClean, m.pValue].join(','),
-      ])
-      return new Blob([[header, ...rows].join('\n') + '\n'], { type: 'text/csv;charset=utf-8' })
-    },
-
     async listHistoryProjects() {
       return Object.keys(data.history)
     },

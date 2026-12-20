@@ -9,7 +9,7 @@ import { SMELLS } from '@/domain/smells'
 import { useAsync } from '@/hooks/useAsync'
 import { SystemOverview } from '@/pages/admin/SystemOverview'
 import { cx } from '@/lib/cx'
-import { firstName, formatChange, formatDate, formatPercent } from '@/lib/format'
+import { firstName, formatDate, formatPercent } from '@/lib/format'
 
 /** Admin sistemin genelini görür; kullanıcı kendi projelerinin özetini. */
 export function DashboardPage() {
@@ -44,15 +44,12 @@ function UserDashboard() {
   const { user } = useAuth()
   const [query, setQuery] = useState('')
   const dash = useAsync(() => api.getDashboard(), [])
-  const meas = useAsync(() => api.getMeasurements(), [])
 
   const recent = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('tr-TR')
     const rows = dash.data?.recent ?? []
     return q ? rows.filter((r) => r.projectName.toLocaleLowerCase('tr-TR').includes(q)) : rows
   }, [dash.data, query])
-
-  const last = meas.data?.results.find((m) => m.smell === 'sensor') ?? meas.data?.results[0]
 
   return (
     <>
@@ -126,26 +123,6 @@ function UserDashboard() {
               </div>
             </Card>
 
-            <Card className="fu d4 flex flex-[1_1_280px] flex-col gap-4 p-6">
-              <CardHeader title={`Son ölçüm: ${last ? SMELLS[last.smell].label : '–'}`} action={<TextLink to="/measurements">Detay</TextLink>} />
-              {last && (
-                <>
-                  <div className="flex h-[130px] items-end gap-7 border-b border-line px-3">
-                    <div className="flex h-full flex-col items-center justify-end">
-                      <div className="grow-y w-12 rounded-t-lg bg-high" style={{ height: '100%' }} title={`Kokulu medyan ${last.smelly[2]} mAh`} />
-                    </div>
-                    <div className="flex h-full flex-col items-center justify-end">
-                      <div className="grow-y w-12 rounded-t-lg bg-brand" style={{ height: `${(last.clean[2] / last.smelly[2]) * 100}%` }} title={`Temiz medyan ${last.clean[2]} mAh`} />
-                    </div>
-                    <div className="ml-auto flex flex-col items-end self-center">
-                      <span className="font-display text-[32px] font-bold text-brand">{formatChange(last.clean[2] / last.smelly[2] - 1)}</span>
-                      <span className="text-xs text-muted">medyan tüketim</span>
-                    </div>
-                  </div>
-                  <Legend />
-                </>
-              )}
-            </Card>
           </div>
 
           <Card className="fu d5 flex flex-col px-2 pt-2 pb-1">
@@ -204,21 +181,6 @@ function StatCard({ label, value, note, noteMuted, className }: { label: string;
       <span className="text-[13px] font-medium text-muted">{label}</span>
       <span className="font-display text-[34px] font-bold">{value}</span>
       <span className={cx('text-[13px] font-medium', noteMuted ? 'text-muted' : 'text-brand')}>{note}</span>
-    </div>
-  )
-}
-
-export function Legend() {
-  return (
-    <div className="flex gap-4 text-[13px] text-muted">
-      <span className="flex items-center gap-1.5">
-        <span className="size-2.5 rounded-[3px] bg-high" />
-        Kokulu sürüm
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="size-2.5 rounded-[3px] bg-brand" />
-        Temiz sürüm
-      </span>
     </div>
   )
 }

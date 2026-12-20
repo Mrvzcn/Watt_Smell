@@ -120,26 +120,6 @@ export interface AnalysisFeedback {
   rating: Rating | null
 }
 
-/** Beş sayı özeti: en küçük, 1. çeyrek, medyan, 3. çeyrek, en büyük (mAh) */
-export type FiveNumber = [number, number, number, number, number]
-
-export interface MeasurementResult {
-  smell: SmellKind
-  smelly: FiveNumber
-  clean: FiveNumber
-  /** Mann-Whitney U testi p değeri */
-  pValue: number
-  runsSmelly: number
-  runsClean: number
-}
-
-export interface MeasurementSetup {
-  device: string | null
-  connection: string
-  scenario: string
-  repetitions: string
-}
-
 export interface Dashboard {
   stats: {
     projects: number

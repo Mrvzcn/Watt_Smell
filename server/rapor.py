@@ -239,7 +239,7 @@ def _analiz_bolumu(pdf: _Pdf, girdi: RaporGirdisi, kod: bool, baslik: str):
     pdf.ln(3)
     pdf.paragraf(
         "Not: Kod, türleri çözülmeden yapısal olarak okunur (tree-sitter). Kaynak başka bir dosyada "
-        "kapatılıyorsa uyarı yanlış olabilir. Enerji ölçüm sonuçları Enerji Ölçümleri sayfasındadır.",
+        "kapatılıyorsa uyarı yanlış olabilir.",
         boyut=8,
     )
 

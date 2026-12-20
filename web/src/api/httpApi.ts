@@ -20,8 +20,8 @@ const STEP_MS = 700
  * Gerçek sunucuya (server/, FastAPI) bağlanan API (Görev 21).
  *
  * Giriş / kayıt, Dashboard, Projelerim, Analiz Geçmişi, analiz başlatma, sonuç, yok sayma ve
- * düzelt / geri al / indir, geri bildirim, puanlama ve admin sayfaları sunucuya gider. Sunucusu henüz
- * yazılmamış kısımlar (ölçümler) `yedek` ile, yani örnek veriyle çalışmaya devam eder.
+ * düzelt / geri al / indir, geri bildirim, puanlama ve admin sayfaları sunucuya gider. Sunucuda
+ * karşılığı olmayan bir yöntem olursa `yedek` ile, yani örnek veriyle çalışır.
  *
  * Sunucu alan adları Türkçedir (server/ozet.py); burada arayüzün türlerine çevrilir.
  *

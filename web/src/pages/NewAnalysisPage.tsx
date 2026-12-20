@@ -175,11 +175,6 @@ export function NewAnalysisPage() {
                   </label>
                 )
               })}
-              <label className="flex flex-[1_1_180px] items-center gap-2.5 rounded-xl border border-dashed border-field px-3.5 py-3 text-sm font-medium text-muted">
-                <input type="checkbox" disabled className="size-[18px]" />
-                Sık sorgulama
-                <span className="rounded-md bg-divider px-1.5 py-0.5 text-[11px] font-semibold">Yakında</span>
-              </label>
             </div>
           </fieldset>
 

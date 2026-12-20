@@ -10,7 +10,6 @@ import { FixPage } from '@/pages/FixPage'
 import { HistoryPage } from '@/pages/HistoryPage'
 import { LatestAnalysisRedirect } from '@/pages/LatestAnalysisRedirect'
 import { LoginPage } from '@/pages/LoginPage'
-import { MeasurementsPage } from '@/pages/MeasurementsPage'
 import { NewAnalysisPage } from '@/pages/NewAnalysisPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ProjectsPage } from '@/pages/ProjectsPage'
@@ -36,10 +35,7 @@ export const routes: RouteObject[] = [
       { path: '/analyses/latest', element: <LatestAnalysisRedirect /> },
       { path: '/analyses/:id', element: <ResultsPage /> },
       { path: '/analyses/:id/fix/:findingId', element: <FixPage /> },
-      { path: '/measurements', element: <MeasurementsPage /> },
       { path: '/history', element: <HistoryPage /> },
-      // Raporlar ekranı henüz yok (P1); PDF rapor şimdilik Analiz Geçmişi'nde.
-      { path: '/reports', element: <Navigate to="/history" replace /> },
       // Yalnızca admin: sistem geneli (admin'in Dashboard'u da sistem genel bakışıdır, DashboardPage)
       {
         path: '/users',

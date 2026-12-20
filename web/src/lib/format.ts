@@ -24,18 +24,6 @@ export function formatPercent(ratio: number): string {
   return `%${Math.round(ratio * 100)}`
 }
 
-/** "−%39" (eksi işareti U+2212). Fark abartılmasın diye aşağı yuvarlanır. */
-export function formatChange(ratio: number): string {
-  const pct = Math.trunc(Math.abs(ratio) * 100 + 1e-9)
-  return `${ratio < 0 ? '−' : '+'}%${pct}`
-}
-
-/** "< 0,001" veya "0,002" */
-export function formatPValue(p: number): string {
-  if (p < 0.001) return '< 0,001'
-  return p.toLocaleString('tr-TR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
-}
-
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${formatNumber(bytes / 1024)} KB`

@@ -104,13 +104,6 @@ describe('httpApi', () => {
     ])
   })
 
-  it('sunucusu olmayan ekranlar örnek veriyle çalışmaya devam eder', async () => {
-    const fetch = fakeFetch()
-    const olcumler = await api().getMeasurements()
-    expect(olcumler.results.length).toBeGreaterThan(0)
-    expect(fetch).not.toHaveBeenCalled()
-  })
-
   const ozet = {
     id: 'a_2',
     proje: 'uygulama',

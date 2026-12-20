@@ -5,7 +5,7 @@ import { initials } from '@/lib/format'
 import { Icon, type IconName } from './Icon'
 import { LogoMark } from './Logo'
 
-export type NavId = 'dashboard' | 'projects' | 'new' | 'results' | 'measure' | 'history' | 'reports' | 'users' | 'feedback'
+export type NavId = 'dashboard' | 'projects' | 'new' | 'results' | 'measure' | 'history' | 'users' | 'feedback'
 
 interface NavItem {
   id: NavId
@@ -21,9 +21,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'projects', label: 'Projelerim', to: '/projects', icon: 'folder' },
   { id: 'new', label: 'Yeni Analiz', to: '/analyses/new', icon: 'upload' },
   { id: 'results', label: 'Analiz Sonuçları', to: '/analyses/latest', icon: 'search' },
-  { id: 'measure', label: 'Enerji Ölçümleri', to: '/measurements', icon: 'bolt' },
   { id: 'history', label: 'Analiz Geçmişi', to: '/history', icon: 'clock' },
-  { id: 'reports', label: 'Raporlar', to: '/reports', icon: 'report' },
   { id: 'users', label: 'Kullanıcılar', to: '/users', icon: 'users', adminOnly: true },
   { id: 'feedback', label: 'Geri Bildirimler', to: '/feedback', icon: 'thumbUp', adminOnly: true },
 ]
@@ -35,9 +33,7 @@ export function activeNav(pathname: string): NavId | null {
   if (pathname === '/analyses/new') return 'new'
   // Düzeltme sayfası (/analyses/:id/fix/:uyari) bir analiz sonucunun alt sayfasıdır.
   if (pathname.startsWith('/analyses/')) return 'results'
-  if (pathname.startsWith('/measurements')) return 'measure'
   if (pathname.startsWith('/history')) return 'history'
-  if (pathname.startsWith('/reports')) return 'reports'
   if (pathname.startsWith('/users')) return 'users'
   if (pathname.startsWith('/feedback')) return 'feedback'
   return null

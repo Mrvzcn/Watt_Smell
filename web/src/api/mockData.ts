@@ -11,8 +11,6 @@ import type {
   AnalysisResult,
   AnalysisSummary,
   Dashboard,
-  MeasurementResult,
-  MeasurementSetup,
   Project,
 } from '@/domain/types'
 
@@ -125,19 +123,6 @@ export const history: Record<string, AnalysisSummary[]> = {
     { id: 'a_111', projectName: 'WakeLockOrnek', version: 'v1', source: 'zip', sourceLabel: 'Zip', createdAt: '2026-12-05T17:45:00+03:00', smellCount: 3, fixedCount: null, status: 'done' },
   ],
 }
-
-export const measurementSetup: MeasurementSetup = {
-  device: null,
-  connection: 'adb · Wi-Fi (kablosuz)',
-  scenario: 'UI Automator · 5 dk ekran kapalı',
-  repetitions: '15 / sürüm, rastgele sıra',
-}
-
-export const measurements: MeasurementResult[] = [
-  { smell: 'wakelock', smelly: [15.9, 17.2, 18.4, 19.6, 21.3], clean: [9.8, 10.6, 11.2, 11.9, 12.8], pValue: 0.0004, runsSmelly: 15, runsClean: 15 },
-  { smell: 'location', smelly: [20.5, 22.8, 24.1, 25.3, 27.6], clean: [11.1, 12.2, 13.0, 13.9, 15.2], pValue: 0.0002, runsSmelly: 15, runsClean: 15 },
-  { smell: 'sensor', smelly: [8.1, 9.0, 9.6, 10.3, 11.4], clean: [4.9, 5.5, 5.9, 6.4, 7.2], pValue: 0.002, runsSmelly: 15, runsClean: 15 },
-]
 
 export const adminUsers: AdminUser[] = [
   { id: 'u_1', name: 'Merve', email: 'merve@ornek.edu.tr', role: 'admin', projectCount: 5, analysisCount: 14, createdAt: '2026-10-02T09:00:00Z', lastLogin: '2026-12-17T20:10:00Z', active: true },
