@@ -23,7 +23,7 @@ Her koku için bir örnek uygulamanın iki sürümü yazıldı (`apps/`): **koku
 
 - **Telefonlar:** WakeLock ve konum: Samsung Galaxy A51 (SM-A515F), Android 13.
   Sensör: Samsung Galaxy A56, Android 17 (Merve'nin telefonunda ivmeölçer çalışmadığı için
-  sensör ölçümü Meral'in telefonunda yapıldı). Sensör ölçümü 19–20.12.2026 tarihlerinde, 10 + 10 tur, pil %79 → %74 (Meral Yavuztürk, `docs/olcum-sensor-tekrarli.md`).
+  sensör ölçümü Meral'in telefonunda yapıldı). Sensör ölçümü 19.12.2026 22:13 – 20.12.2026 00:47 arasında, 10 + 10 tur, pil %79 → %74 (Meral Yavuztürk, `docs/olcum-sensor-tekrarli.md`).
 - **Bağlantı:** Kablosuz adb (telefon şarjda değil, ölçüm sırasında kablo takılı değil).
 - **Pil:** Her turdan önce betik pilin %30–80 arasında ve telefonun şarjda olmadığını denetler.
 - **Senaryo (otomatik, UI Automator):** uygulama kapatılır ve izinler verilir → uygulama açılır →
@@ -63,7 +63,13 @@ Beş sayı özeti (en küçük, Q1, medyan, Q3, en büyük; mAh):
 | Konum | 4,790 · 4,803 · 4,815 · 4,828 · 4,920 | 0,523 · 0,551 · 0,563 · 0,583 · 0,588 |
 | Sensör (mAh) | 0,230 · 0,237 · 0,248 · 0,697 · 1,080 | 0,159 · 0,161 · 0,165 · 0,651 · 0,858 |
 
-Grafikler: `measure/sonuc/kutu_wakelock.png`, `kutu_location.png`, `kutu_sensor.png`, `kutu_hepsi.png`.
+Kutu grafikleri (kutu: Q1–Q3, çizgi: medyan, çizgi uçları: Q1 ve Q3 çevresinde 1,5 × çeyrekler açıklığı içindeki turlar, noktalar: bunun dışındaki turlar):
+
+![Üç kokunun kutu grafiği](../measure/sonuc/kutu_hepsi.png)
+
+![WakeLock](../measure/sonuc/kutu_wakelock.png)
+![Konum](../measure/sonuc/kutu_location.png)
+![Sensör](../measure/sonuc/kutu_sensor.png)
 
 **"Fark" sütunu şöyle okunur:** temiz sürümün tüketimi, kokulu sürüme göre ne kadar az
 (`(kokulu − temiz) / kokulu`). Örneğin konumda %88, temiz sürüm kokulunun yaklaşık sekizde biri
